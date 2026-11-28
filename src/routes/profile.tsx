@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
 import { FormField } from "@/components/FormField";
 import { supabase } from "@/lib/supabase";
-import { applyTextSize, getStoredTextSize, saveTextSize, TEXT_SIZE_LABELS, TEXT_SIZES, type TextSize } from "@/lib/text-size";
+import { applyTextSize, getDeviceTextSize, getStoredTextSize, saveTextSize, TEXT_SIZE_LABELS, TEXT_SIZES, type TextSize } from "@/lib/text-size";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({ meta: [{ title: "Profile & Settings — Old Touch" }, { name: "description", content: "Update your Old Touch profile and accessibility settings." }] }),
@@ -44,7 +44,7 @@ function ProfileScreen() {
         city: data?.city ?? null,
         home_location: data?.home_location ?? null,
         avatar_url: data?.avatar_url ?? null,
-        text_size: data?.text_size ?? getStoredTextSize(),
+        text_size: getDeviceTextSize() ?? data?.text_size ?? "default",
       };
       setProfile(next); setName(next.full_name); setPhone(next.phone ?? ""); setCity(next.city ?? ""); setHomeLocation(next.home_location ?? ""); setAvatarUrl(next.avatar_url); if (next.text_size === "default" || next.text_size === "large" || next.text_size === "xlarge") { setTextSize(next.text_size); saveTextSize(next.text_size); }
       setLoading(false);
@@ -85,9 +85,9 @@ function ProfileScreen() {
       {error && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{error}</p>}
       {message && <p role="status" className="rounded-2xl bg-primary/10 p-4 text-base font-bold text-primary">{message}</p>}
       <Card>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-4">
           {avatarUrl ? <img src={avatarUrl} alt="Your profile photo" className="h-24 w-24 rounded-full object-cover border-2 border-border" /> : <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 text-primary"><UserRound className="h-12 w-12" /></div>}
-          <div><p className="text-xl font-black">Profile photo</p><p className="text-base font-medium text-muted-foreground">Optional. Stored securely with your profile.</p><label className="mt-3 inline-flex min-h-12 cursor-pointer items-center rounded-2xl border-2 border-border bg-background px-4 text-base font-bold">Choose photo<input type="file" accept="image/*" className="sr-only" onChange={(event) => choosePhoto(event.target.files?.[0])} /></label></div>
+          <div><p className="text-xl font-black">Profile photo</p><p className="text-base font-medium text-muted-foreground">Optional.</p><label className="mt-3 inline-flex min-h-12 cursor-pointer items-center rounded-2xl border-2 border-border bg-background px-4 text-base font-bold">Choose photo<input type="file" accept="image/*" className="sr-only" onChange={(event) => choosePhoto(event.target.files?.[0])} /></label></div>
         </div>
       </Card>
       <Card>
@@ -108,7 +108,7 @@ function ProfileScreen() {
       </Card>
       <button type="button" onClick={() => void save()} disabled={saving} className="flex min-h-16 w-full items-center justify-center gap-2 rounded-3xl bg-primary px-6 py-5 text-xl font-extrabold text-primary-foreground disabled:opacity-50"><Check className="h-7 w-7" />{saving ? "Saving…" : "Save changes"}</button>
       <button type="button" onClick={() => void signOut()} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-3xl border-2 border-destructive bg-background px-6 py-4 text-lg font-extrabold text-destructive"><LogOut className="h-6 w-6" />Sign out</button>
-      {profile && <p className="text-center text-sm font-medium text-muted-foreground">Your Old Touch profile is always private.</p>}
+      {profile && <p className="text-center text-sm font-medium text-muted-foreground">You can change these details any time.</p>}
     </main>
   </AppShell>;
 }
