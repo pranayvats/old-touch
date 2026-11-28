@@ -25,13 +25,33 @@ function NotificationsScreen() {
   useEffect(() => { void load(); }, []);
   useEffect(() => { const channel = supabase.channel("notifications-live").on("postgres_changes", { event: "INSERT", schema: "public", table: "social_notifications" }, () => void load()).subscribe(); return () => { void supabase.removeChannel(channel); }; }, []);
   const markRead = async (item: Notification) => { setWorking(true); const { error: e } = item.source === "app" ? await supabase.from("notifications").update({ read: true }).eq("id", item.id) : await supabase.from("social_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id); if (e) setError("That notification could not be marked as read."); else setItems((current) => current.map((x) => x.id === item.id && x.source === item.source ? { ...x, read: true } : x)); setWorking(false); };
-  const markAllRead = async () => { const unread = items.filter((x) => !x.read); if (!unread.length) return; setWorking(true); await Promise.all([supabase.from("notifications").update({ read: true }).eq("read", false), supabase.from("social_notifications").update({ read_at: new Date().toISOString() }).is("read_at", null)]); setItems((current) => current.map((x) => ({ ...x, read: true }))); setWorking(false); };
+  const markAllRead = async () => {
+    const unread = items.filter((item) => !item.read);
+    if (!unread.length || working) return;
+    setWorking(true);
+    setError("");
+    const appIds = unread.filter((item) => item.source === "app").map((item) => item.id);
+    const socialIds = unread.filter((item) => item.source === "social").map((item) => item.id);
+    const [app, social] = await Promise.all([
+      appIds.length ? supabase.from("notifications").update({ read: true }).in("id", appIds).select("id") : { data: [], error: null },
+      socialIds.length ? supabase.from("social_notifications").update({ read_at: new Date().toISOString() }).in("id", socialIds).select("id") : { data: [], error: null },
+    ]);
+    const saved = new Set([
+      ...(app.data ?? []).map(({ id }) => `app-${id}`),
+      ...(social.data ?? []).map(({ id }) => `social-${id}`),
+    ]);
+    setItems((current) => current.map((item) =>
+      saved.has(`${item.source}-${item.id}`) ? { ...item, read: true } : item,
+    ));
+    if (saved.size !== unread.length) setError("Some notifications could not be marked as read. Please try again.");
+    setWorking(false);
+  };
   const unreadCount = items.filter((x) => !x.read).length;
-  return <AppShell><PageHeader title="Notifications" subtitle={unreadCount ? `${unreadCount} new` : "All caught up"} /><main className="flex flex-col gap-4 p-5">
+  return <AppShell><PageHeader title="Notifications" subtitle={loading || error ? undefined : unreadCount ? `${unreadCount} new` : "All caught up"} /><main className="flex flex-col gap-4 p-5">
     {error && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{error}</p>}
     {loading && <p className="text-lg font-bold">Loading your notifications…</p>}
     {!loading && unreadCount > 0 && <button type="button" onClick={() => void markAllRead()} disabled={working} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-lg font-extrabold text-primary-foreground disabled:opacity-50"><CheckCheck className="h-6 w-6" />Mark all as read</button>}
-    {!loading && !items.length && <Card><p className="text-lg font-semibold">You have no notifications yet.</p><p className="mt-1 text-base font-medium text-muted-foreground">Reminders about your events, community and friends will appear here.</p></Card>}
+    {!loading && !error && !items.length && <Card><p className="text-lg font-semibold">You have no notifications yet.</p><p className="mt-1 text-base font-medium text-muted-foreground">Reminders about your events, community and friends will appear here.</p></Card>}
     {items.map((item) => <div key={`${item.source}-${item.id}`} className={`rounded-3xl border-2 p-5 shadow-sm ${item.read ? "border-border bg-card" : "border-primary bg-primary/10"}`}><div className="flex items-start gap-3">{!item.read && <BellRing className="mt-1 h-6 w-6 shrink-0 text-primary" />}<div className="min-w-0"><p className="text-xl font-black">{item.title}</p>{item.body && <p className="mt-1 text-base font-semibold">{item.body}</p>}<p className="mt-1 text-sm font-semibold text-muted-foreground">{new Date(item.created_at).toLocaleString(undefined, { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })}</p></div></div>{!item.read && <button type="button" onClick={() => void markRead(item)} disabled={working} className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-border bg-background text-lg font-bold disabled:opacity-50"><Check className="h-5 w-5" />Mark as read</button>}</div>)}
   </main></AppShell>;
 }
