@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AlertTriangle, CalendarPlus, CarTaxiFront, Bell, UserRound, Salad, Users, MapPin, MessageCircle } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -37,16 +37,27 @@ function HomeGate() {
 }
 
 function HomeScreen() {
-  const navigate = useNavigate();
+  const shortcuts = [
+    { to: "/notifications", label: "Alerts", icon: Bell },
+    { to: "/profile", label: "Settings", icon: UserRound },
+  ] as const;
+
   return <AppShell>
-    <header className="flex items-start justify-between gap-3 px-5 pb-2 pt-8">
-      <div><h1 className="text-4xl font-black tracking-tight text-foreground">Old Touch</h1><p className="mt-1 text-lg font-semibold text-muted-foreground">Namaste! What would you like to do?</p></div>
-      <div className="flex gap-2">
-        <button type="button" onClick={() => navigate({ to: "/notifications" })} aria-label="Notifications" title="Notifications" className="mt-1 flex min-h-12 min-w-12 items-center justify-center rounded-2xl border-2 border-border bg-card text-foreground hover:bg-accent"><Bell className="h-6 w-6" /></button>
-        <button type="button" onClick={() => navigate({ to: "/profile" })} aria-label="Profile and settings" title="Profile and settings" className="mt-1 flex min-h-12 min-w-12 items-center justify-center rounded-2xl border-2 border-border bg-card text-foreground hover:bg-accent"><UserRound className="h-6 w-6" /></button>
+    <header className="px-5 pb-3 pt-6">
+      <div className="rounded-3xl bg-primary px-4 py-5 text-primary-foreground">
+        <h1 className="text-3xl font-black tracking-tight">Old Touch</h1>
+        <p className="mt-1 text-base font-semibold">Namaste! What would you like to do?</p>
       </div>
     </header>
-    <main className="flex flex-col gap-4 p-5">
+    <main className="flex flex-col gap-3 px-5 pb-6">
+      <nav aria-label="Account" className="grid grid-cols-2 gap-2">
+        {shortcuts.map(({ to, label, icon: Icon }) => (
+          <Link key={to} to={to} className="flex min-h-12 flex-wrap items-center justify-center gap-2 rounded-2xl border border-border bg-card px-2 py-2 text-center text-base font-bold hover:bg-accent">
+            <Icon className="size-5 shrink-0" aria-hidden="true" />
+            {label}
+          </Link>
+        ))}
+      </nav>
       <BigButton variant="emergency" icon={AlertTriangle} label="EMERGENCY" description="Get help quickly" to="/emergency" />
       <BigButton icon={CalendarPlus} label="HOST AN EVENT" description="Plan a get-together" to="/host-event" />
       <BigButton icon={Users} label="MY COMMUNITY" description="News from people near you" to="/community" />
