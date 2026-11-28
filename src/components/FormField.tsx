@@ -4,6 +4,7 @@ interface FormFieldProps {
   label: string;
   placeholder?: string;
   optional?: boolean;
+  autoComplete?: string;
   multiline?: boolean;
   type?: string;
   value?: string;
@@ -15,6 +16,7 @@ export function FormField({
   label,
   placeholder,
   optional,
+  autoComplete,
   multiline,
   type = "text",
   value,
@@ -22,10 +24,10 @@ export function FormField({
 }: FormFieldProps) {
   const id = useId();
   const inputClass =
-    "w-full rounded-2xl border-2 border-input bg-card px-4 py-4 text-xl font-semibold text-foreground placeholder:font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring";
+    "block min-w-0 w-full rounded-2xl border-2 border-input bg-card px-4 py-4 text-xl font-semibold text-foreground placeholder:font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 space-y-2">
       <label htmlFor={id} className="block text-lg font-bold text-foreground">
         {label}
         {optional ? (
@@ -47,6 +49,7 @@ export function FormField({
         <input
           id={id}
           type={type}
+          autoComplete={autoComplete}
           placeholder={placeholder}
           className={inputClass}
           value={value}
