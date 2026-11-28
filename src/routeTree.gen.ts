@@ -25,6 +25,18 @@ import { Route as EmergencyContactRouteImport } from './routes/emergency.contact
 import { Route as EmergencyContactsRouteImport } from './routes/emergency.contacts'
 import { Route as HostEventDetailsRouteImport } from './routes/host-event.details'
 
+import { Route as SocialRouteImport } from './routes/social'
+
+const SocialRoute = SocialRouteImport.update({ id: '/social', path: '/social', getParentRoute: () => rootRouteImport } as any)
+
+import { Route as SocialMessagesRouteImport } from './routes/social-messages'
+
+const SocialMessagesRoute = SocialMessagesRouteImport.update({ id: '/social-messages', path: '/social-messages', getParentRoute: () => rootRouteImport } as any)
+
+import { Route as SocialProfileRouteImport } from './routes/social-profile'
+
+const SocialProfileRoute = SocialProfileRouteImport.update({ id: '/social-profile', path: '/social-profile', getParentRoute: () => rootRouteImport } as any)
+
 const IndexRoute = IndexRouteImport.update({ id: '/', path: '/', getParentRoute: () => rootRouteImport } as any)
 const BookACabRoute = BookACabRouteImport.update({ id: '/book-a-cab', path: '/book-a-cab', getParentRoute: () => rootRouteImport } as any)
 const CommunityRoute = CommunityRouteImport.update({ id: '/community', path: '/community', getParentRoute: () => rootRouteImport } as any)
@@ -45,6 +57,9 @@ const HostEventDetailsRoute = HostEventDetailsRouteImport.update({ id: '/details
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/book-a-cab': typeof BookACabRoute
+  '/social': typeof SocialRoute
+  '/social-messages': typeof SocialMessagesRoute
+  '/social-profile': typeof SocialProfileRoute
   '/community': typeof CommunityRoute
   '/emergency': typeof EmergencyRouteWithChildren
   '/healthy-food': typeof HealthyFoodRoute
@@ -65,6 +80,9 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/book-a-cab': typeof BookACabRoute
+  '/social': typeof SocialRoute
+  '/social-messages': typeof SocialMessagesRoute
+  '/social-profile': typeof SocialProfileRoute
   '/community': typeof CommunityRoute
   '/emergency': typeof EmergencyRouteWithChildren
   '/healthy-food': typeof HealthyFoodRoute
@@ -91,6 +109,9 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BookACabRoute: typeof BookACabRoute
+  SocialRoute: typeof SocialRoute
+  SocialMessagesRoute: typeof SocialMessagesRoute
+  SocialProfileRoute: typeof SocialProfileRoute
   CommunityRoute: typeof CommunityRoute
   EmergencyRoute: typeof EmergencyRouteWithChildren
   HealthyFoodRoute: typeof HealthyFoodRoute
@@ -108,6 +129,9 @@ declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/': { id: '/'; path: '/'; fullPath: '/'; preLoaderRoute: typeof IndexRouteImport; parentRoute: typeof rootRouteImport }
     '/book-a-cab': { id: '/book-a-cab'; path: '/book-a-cab'; fullPath: '/book-a-cab'; preLoaderRoute: typeof BookACabRouteImport; parentRoute: typeof rootRouteImport }
+    '/social': { id: '/social'; path: '/social'; fullPath: '/social'; preLoaderRoute: typeof SocialRouteImport; parentRoute: typeof rootRouteImport }
+    '/social-messages': { id: '/social-messages'; path: '/social-messages'; fullPath: '/social-messages'; preLoaderRoute: typeof SocialMessagesRouteImport; parentRoute: typeof rootRouteImport }
+    '/social-profile': { id: '/social-profile'; path: '/social-profile'; fullPath: '/social-profile'; preLoaderRoute: typeof SocialProfileRouteImport; parentRoute: typeof rootRouteImport }
     '/community': { id: '/community'; path: '/community'; fullPath: '/community'; preLoaderRoute: typeof CommunityRouteImport; parentRoute: typeof rootRouteImport }
     '/emergency': { id: '/emergency'; path: '/emergency'; fullPath: '/emergency'; preLoaderRoute: typeof EmergencyRouteImport; parentRoute: typeof rootRouteImport }
     '/healthy-food': { id: '/healthy-food'; path: '/healthy-food'; fullPath: '/healthy-food'; preLoaderRoute: typeof HealthyFoodRouteImport; parentRoute: typeof rootRouteImport }
@@ -132,6 +156,9 @@ interface HostEventRouteChildren { HostEventDetailsRoute: typeof HostEventDetail
 const HostEventRouteChildren: HostEventRouteChildren = { HostEventDetailsRoute }
 const HostEventRouteWithChildren = HostEventRoute._addFileChildren(HostEventRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
+  SocialRoute,
+  SocialMessagesRoute,
+  SocialProfileRoute,
   IndexRoute, BookACabRoute, CommunityRoute, EmergencyRoute: EmergencyRouteWithChildren, HealthyFoodRoute,
   HostEventRoute: HostEventRouteWithChildren, LoginRoute, NearMeRoute, NotificationsRoute, ProfileRoute,
   ResetPasswordRoute, SetupRoute, SignupRoute,
