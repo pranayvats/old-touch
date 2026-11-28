@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AlertTriangle, CalendarPlus, CarTaxiFront, Bell, UserRound, Salad, Users, MapPin, MessageCircle } from "lucide-react";
-import { AppShell } from "@/components/AppShell";
+import { AppShell, QuickTextSize } from "@/components/AppShell";
 import { BigButton } from "@/components/BigButton";
 import { supabase } from "@/lib/supabase";
 
@@ -50,6 +50,7 @@ function HomeScreen() {
       </div>
     </header>
     <main className="flex flex-col gap-3 px-5 pb-6">
+      <BigButton variant="emergency" icon={AlertTriangle} label="Emergency" description="Call for help or reach a contact" to="/emergency" />
       <nav aria-label="Account" className="grid grid-cols-2 gap-2">
         {shortcuts.map(({ to, label, icon: Icon }) => (
           <Link key={to} to={to} className="flex min-h-12 flex-wrap items-center justify-center gap-2 rounded-2xl border border-border bg-card px-2 py-2 text-center text-base font-bold hover:bg-accent">
@@ -58,13 +59,13 @@ function HomeScreen() {
           </Link>
         ))}
       </nav>
-      <BigButton variant="emergency" icon={AlertTriangle} label="EMERGENCY" description="Get help quickly" to="/emergency" />
-      <BigButton icon={CalendarPlus} label="HOST AN EVENT" description="Plan a get-together" to="/host-event" />
-      <BigButton icon={Users} label="MY COMMUNITY" description="News from people near you" to="/community" />
-      <BigButton icon={MessageCircle} label="SOCIAL" description="Connect with friends and people you know" to="/social" />
-      <BigButton icon={MapPin} label="NEAR ME" description="Hospitals, pharmacies & more" to="/near-me" />
-      <BigButton icon={Salad} label="HEALTHY FOOD" description="Good restaurants nearby" to="/healthy-food" />
-      <BigButton icon={CarTaxiFront} label="BOOK A CAB" description="Go anywhere comfortably" to="/book-a-cab" />
+      <QuickTextSize />
+      <BigButton icon={CalendarPlus} label="Host an event" description="Plan a get-together" to="/host-event" />
+      <BigButton icon={Users} label="My community" description="News from people near you" to="/community" />
+      <BigButton icon={MessageCircle} label="Friends and messages" description="Chat and share updates" to="/social" />
+      <BigButton icon={MapPin} label="Near me" description="Hospitals, pharmacies & more" to="/near-me" />
+      <BigButton icon={Salad} label="Healthy food" description="Good restaurants nearby" to="/healthy-food" />
+      <BigButton icon={CarTaxiFront} label="Book a cab" description="Open Uber to book a ride" to="/book-a-cab" />
     </main>
   </AppShell>;
 }
