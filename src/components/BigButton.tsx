@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { LucideIcon } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface BigButtonProps {
@@ -14,7 +14,7 @@ interface BigButtonProps {
 }
 
 const base =
-  "flex w-full items-center gap-4 rounded-3xl border-2 px-5 py-5 text-left transition-colors active:scale-[0.99] focus-visible:ring-4 focus-visible:ring-ring/30";
+  "flex w-full items-center gap-3 rounded-3xl border-2 px-3 py-3 text-left transition-colors active:scale-[0.99] focus-visible:ring-4 focus-visible:ring-ring/30";
 const variants = {
   default:
     "border-border bg-card text-card-foreground shadow-sm hover:bg-accent active:bg-accent",
@@ -32,15 +32,15 @@ function Content({
   return (
     <>
       <span
-        className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border ${
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${
           emergency
             ? "border-emergency-foreground/30 bg-emergency-foreground/15 text-emergency-foreground"
             : "border-primary/25 bg-primary/15 text-primary"
         }`}
       >
-        <Icon className="h-8 w-8" strokeWidth={2.25} aria-hidden="true" />
+        <Icon className="h-6 w-6" strokeWidth={2.25} aria-hidden="true" />
       </span>
-      <span className="min-w-0">
+      <span className="min-w-0 flex-1">
         <span
           className={`block font-extrabold leading-tight ${
             emergency ? "text-2xl tracking-wide" : "text-xl"
@@ -58,6 +58,7 @@ function Content({
           </span>
         ) : null}
       </span>
+      <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
     </>
   );
 }
