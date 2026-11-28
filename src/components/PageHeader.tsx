@@ -12,16 +12,16 @@ interface PageHeaderProps {
 /** Large, obvious header with a big Back button — used on every inner screen. */
 export function PageHeader({ title, backTo = "/", subtitle }: PageHeaderProps) {
   return (
-    <header className="flex items-center gap-3 border-b border-border bg-card px-4 py-4">
+    <header className="flex flex-col items-start gap-2 border-b border-border bg-card px-4 py-4">
       <Link
         to={backTo}
-        aria-label="Go back"
-        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-border bg-background text-foreground active:bg-accent"
+        className="inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-border bg-background px-3 font-bold text-foreground active:bg-accent"
       >
-        <ArrowLeft className="h-8 w-8" strokeWidth={2.5} />
+        <ArrowLeft className="size-5" strokeWidth={2.5} aria-hidden="true" />
+        {backTo === "/" ? "Home" : "Back"}
       </Link>
       <div className="min-w-0">
-        <h1 className="truncate text-2xl font-extrabold leading-tight text-foreground">
+        <h1 className="break-words text-2xl font-extrabold leading-tight text-foreground">
           {title}
         </h1>
         {subtitle ? (
