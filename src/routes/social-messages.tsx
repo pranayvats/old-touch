@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { MessageCircle, Send, ArrowLeft } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Send } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
@@ -20,10 +20,17 @@ function SocialMessagesScreen() {
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const activeConversation = useRef("");
 
   const loadMessages = async (uid: string, other: string) => {
-    const { data, error: e } = await supabase.from("social_messages").select("id,sender_id,recipient_id,content,created_at").or(`and(sender_id.eq.${uid},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${uid})`).order("created_at", { ascending: true }).limit(200);
-    if (e) setError(e.message); else setMessages((data ?? []) as Message[]);
+    activeConversation.current = other;
+    const { data, error: e } = await supabase.from("social_messages").select("id,sender_id,recipient_id,content,created_at").or(`and(sender_id.eq.${uid},recipient_id.eq.${other}),and(sender_id.eq.${other},recipient_id.eq.${uid})`).order("created_at", { ascending: false }).limit(200);
+    if (activeConversation.current !== other) return;
+    if (e) setError(e.message); else setMessages((current) => {
+      const merged = new Map([...(data ?? []) as Message[], ...current].map((message) => [message.id, message]));
+      return [...merged.values()].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+    });
   };
 
   useEffect(() => {
@@ -46,24 +53,36 @@ function SocialMessagesScreen() {
   useEffect(() => {
     if (!userId || !targetId) return;
     const channel = supabase.channel(`social-messages-${userId}-${targetId}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "social_messages" }, (payload) => {
+      if (activeConversation.current !== targetId) return;
       const row = payload.new as Message;
       if ((row.sender_id === userId && row.recipient_id === targetId) || (row.sender_id === targetId && row.recipient_id === userId)) setMessages((current) => current.some((m) => m.id === row.id) ? current : [...current, row]);
     }).subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [userId, targetId]);
 
-  const selectFriend = async (friend: Profile) => { setTarget(friend); setTargetId(friend.id); setError(""); await loadMessages(userId, friend.id); window.history.replaceState(null, "", `/social-messages?id=${friend.id}`); };
+  const selectFriend = (friend: Profile) => {
+    if (friend.id === targetId || sending) return;
+    setTarget(friend);
+    setTargetId(friend.id);
+    setMessages([]);
+    setDraft("");
+    setError("");
+    window.history.replaceState(window.history.state, "", `/social-messages?id=${encodeURIComponent(friend.id)}`);
+    void loadMessages(userId, friend.id);
+  };
   const send = async () => {
-    const text = draft.trim(); if (!text || !userId || !targetId) return;
+    const text = draft.trim(); if (!text || !userId || !targetId || sending) return;
+    setSending(true);
+    setError("");
     const { data, error: e } = await supabase.from("social_messages").insert({ sender_id: userId, recipient_id: targetId, content: text }).select("id,sender_id,recipient_id,content,created_at").single();
     if (e) setError(e.message); else { setDraft(""); if (data) setMessages((current) => current.some((m) => m.id === data.id) ? current : [...current, data as Message]); }
+    setSending(false);
   };
 
   if (loading) return <AppShell><main className="p-5 text-xl font-bold">Loading messages…</main></AppShell>;
-  return <AppShell><PageHeader title="Messages" subtitle={target?.full_name || "Private conversations"} backTo="/social" /><main className="grid gap-4 p-5 md:grid-cols-[240px_1fr]">
-    <Card><h2 className="text-xl font-black">Friends</h2>{friends.length === 0 ? <p className="mt-3 font-semibold">No friends yet.</p> : friends.map((friend) => <button type="button" key={friend.id} onClick={() => void selectFriend(friend)} className={`mt-2 flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-bold ${friend.id === targetId ? "bg-primary/10 text-primary" : "bg-muted/50"}`}>{friend.avatar_url ? <img src={friend.avatar_url} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">{friend.full_name.slice(0,1)}</span>}<span>{friend.full_name}</span></button>)}</Card>
-    <Card><div className="flex min-h-[55vh] flex-col"><div className="border-b pb-4">{target ? <><p className="text-2xl font-black">{target.full_name}</p><p className="font-semibold text-muted-foreground">{target.city || "Old Touch member"}</p></> : <p className="font-bold">Select a friend</p>}</div><div className="flex-1 space-y-3 overflow-y-auto py-4">{messages.length === 0 && target && <p className="text-center font-semibold text-muted-foreground">Start the conversation.</p>}{messages.map((message) => <div key={message.id} className={`flex ${message.sender_id === userId ? "justify-end" : "justify-start"}`}><div className={`max-w-[80%] rounded-3xl px-4 py-3 ${message.sender_id === userId ? "bg-primary text-primary-foreground" : "bg-muted"}`}><p className="whitespace-pre-wrap text-base font-semibold">{message.content}</p><p className="mt-1 text-xs opacity-70">{new Date(message.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</p></div></div>)}</div>{target && <div className="flex gap-2 border-t pt-4"><input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder="Write a message…" className="min-h-14 min-w-0 flex-1 rounded-2xl border-2 bg-background px-4 text-base" /><button type="button" onClick={() => void send()} disabled={!draft.trim()} aria-label="Send message" className="min-h-14 rounded-2xl bg-primary px-5 text-primary-foreground disabled:opacity-50"><Send className="h-5 w-5" /></button></div>}</div></Card>
-    {error && <p className="rounded-2xl bg-destructive/10 p-4 font-bold text-destructive md:col-span-2">{error}</p>}
-    <a href="/social" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 font-extrabold md:col-span-2"><ArrowLeft className="h-5 w-5" />Back to Social</a>
+  return <AppShell><PageHeader title="Messages" subtitle={target?.full_name || "Private conversations"} backTo="/social" /><main className="grid gap-4 p-5">
+    <Card><h2 className="text-xl font-black">Friends</h2>{friends.length === 0 ? <p className="mt-3 font-semibold">No friends yet.</p> : friends.map((friend) => <button type="button" key={friend.id} onClick={() => selectFriend(friend)} disabled={sending} aria-pressed={friend.id === targetId} className={`mt-2 flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-bold ${friend.id === targetId ? "bg-primary/10 text-primary" : "bg-muted/50"}`}>{friend.avatar_url ? <img src={friend.avatar_url} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10">{friend.full_name.slice(0,1)}</span>}<span>{friend.full_name}</span></button>)}</Card>
+    <Card><div className="flex min-h-[55vh] flex-col"><div className="border-b pb-4">{target ? <><p className="text-2xl font-black">{target.full_name}</p><p className="font-semibold text-muted-foreground">{target.city || "Old Touch member"}</p></> : <p className="font-bold">Select a friend</p>}</div><div className="flex-1 space-y-3 overflow-y-auto py-4">{messages.length === 0 && target && <p className="text-center font-semibold text-muted-foreground">Start the conversation.</p>}{messages.map((message) => <div key={message.id} className={`flex ${message.sender_id === userId ? "justify-end" : "justify-start"}`}><div className={`max-w-[80%] rounded-3xl px-4 py-3 ${message.sender_id === userId ? "bg-primary text-primary-foreground" : "bg-muted"}`}><p className="whitespace-pre-wrap break-words text-base font-semibold">{message.content}</p><p className="mt-1 text-xs opacity-70">{new Date(message.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</p></div></div>)}</div>{target && <div className="flex gap-2 border-t pt-4"><input aria-label="Message" disabled={sending} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }} placeholder="Write a message…" className="min-h-14 min-w-0 flex-1 rounded-2xl border-2 bg-background px-4 text-base" /><button type="button" onClick={() => void send()} disabled={!draft.trim() || sending} aria-label="Send message" className="min-h-14 rounded-2xl bg-primary px-5 text-primary-foreground disabled:opacity-50"><Send className="h-5 w-5" /></button></div>}</div></Card>
+    {error && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 font-bold text-destructive">{error}</p>}
   </main></AppShell>;
 }

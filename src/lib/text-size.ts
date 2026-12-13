@@ -22,9 +22,18 @@ export function isTextSize(value: unknown): value is TextSize {
 }
 
 export function getStoredTextSize(): TextSize {
-  if (typeof window === "undefined") return "default";
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  return isTextSize(stored) ? stored : "default";
+  return getDeviceTextSize() ?? "default";
+}
+
+export function getDeviceTextSize(): TextSize | undefined {
+  if (typeof window === "undefined") return;
+  try {
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    return isTextSize(stored) ? stored : undefined;
+  } catch {
+    const current = document.documentElement.dataset["textSize"];
+    return isTextSize(current) ? current : undefined;
+  }
 }
 
 export function applyTextSize(size: TextSize) {
@@ -34,7 +43,11 @@ export function applyTextSize(size: TextSize) {
 
 export function saveTextSize(size: TextSize) {
   if (typeof window !== "undefined") {
-    window.localStorage.setItem(STORAGE_KEY, size);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, size);
+    } catch {
+      // The choice still applies when browser storage is blocked.
+    }
   }
   applyTextSize(size);
 }

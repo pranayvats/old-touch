@@ -57,21 +57,23 @@ function EmergencyScreen() {
 
   return (
     <AppShell>
-      <PageHeader title="Emergency" subtitle="What is wrong?" />
-      <main className="flex flex-col gap-4 p-5">
+      <PageHeader title="Emergency" />
+      <main className="flex flex-col gap-5 p-5">
         <a
           href="tel:112"
-          className="flex w-full items-center justify-center gap-3 rounded-3xl bg-red-600 px-6 py-6 text-3xl font-black text-white shadow-md active:opacity-90"
+          className="flex w-full items-center justify-center gap-3 rounded-3xl bg-emergency px-4 py-6 text-3xl font-black text-emergency-foreground shadow-md active:opacity-90"
         >
-          <PhoneCall className="h-9 w-9" strokeWidth={2.5} aria-hidden="true" />
-          Call 112
+          <PhoneCall className="size-8 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+          <span className="min-w-0 break-words text-left">Call 112<span className="block text-base font-semibold">Emergency services in India</span></span>
         </a>
-        <p className="text-base font-semibold text-muted-foreground">
-          112 is India’s emergency number. Tap it any time — you do not need to
-          choose anything first.
-        </p>
 
-        <h2 className="mt-2 text-xl font-black">Or tell us what is wrong</h2>
+        <Link to="/emergency/contact" search={{ reason: undefined }} className="flex min-h-14 items-center justify-center gap-3 rounded-2xl border-2 border-border bg-card px-4 py-3 text-center font-extrabold">
+          <Users className="size-6 shrink-0" aria-hidden="true" /> Call a saved contact
+        </Link>
+
+        <details className="min-w-0 rounded-2xl border bg-card p-3">
+          <summary className="min-h-12 cursor-pointer break-words py-2 text-lg font-extrabold">Choose a reason for calling</summary>
+          <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-3">
         {options.map((option) => (
           <BigButton
             key={option.label}
@@ -85,10 +87,12 @@ function EmergencyScreen() {
             }
           />
         ))}
+          </div>
+        </details>
 
         <Link
           to="/emergency/contacts"
-          className="mt-2 flex items-center justify-center gap-3 rounded-3xl border-2 border-border bg-card px-5 py-4 text-lg font-extrabold text-foreground active:bg-accent"
+          className="mt-2 flex items-center justify-center gap-3 rounded-3xl border-2 border-border bg-card px-3 py-4 text-center text-lg font-extrabold text-foreground active:bg-accent"
         >
           <Users className="h-6 w-6" aria-hidden="true" /> Manage my emergency
           contacts
