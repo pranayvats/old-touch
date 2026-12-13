@@ -14,7 +14,7 @@ interface BigButtonProps {
 }
 
 const base =
-  "flex w-full items-center gap-3 rounded-3xl border-2 px-3 py-3 text-left transition-colors active:scale-[0.99] focus-visible:ring-4 focus-visible:ring-ring/30";
+  "flex w-full items-center min-h-16 gap-3 rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:ring-4 focus-visible:ring-ring/30";
 const variants = {
   default:
     "border-border bg-card text-card-foreground shadow-sm hover:bg-accent active:bg-accent",
@@ -35,15 +35,15 @@ function Content({
         className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${
           emergency
             ? "border-emergency-foreground/30 bg-emergency-foreground/15 text-emergency-foreground"
-            : "border-primary/25 bg-primary/15 text-primary"
+            : "border-transparent bg-primary/10 text-primary"
         }`}
       >
         <Icon className="h-6 w-6" strokeWidth={2.25} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
         <span
-          className={`block font-extrabold leading-tight ${
-            emergency ? "text-2xl tracking-wide" : "text-xl"
+          className={`block break-words font-extrabold leading-tight ${
+            emergency ? "text-2xl" : "text-xl"
           }`}
         >
           {label}
