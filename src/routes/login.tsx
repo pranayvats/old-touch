@@ -83,22 +83,22 @@ function LoginScreen() {
   return (
     <AppShell>
       <main className="flex flex-1 flex-col p-6 pt-10">
-        <div className="mb-8 text-center"><h1 className="text-4xl font-black tracking-tight">Old Touch</h1><p className="mt-2 text-lg font-semibold">Sign in to your account</p></div>
-        <div className="mb-2 flex items-center justify-center gap-4" aria-label="Sign in with Google">
-          {providers.map((item) => <button key={item.id} type="button" aria-label={`Continue with ${item.label}`} title={`Continue with ${item.label}`} onClick={() => void handleSocialLogin(item.id)} disabled={Boolean(socialLoading)} className="group flex min-h-14 w-full items-center justify-center gap-3 px-3 font-extrabold rounded-full border-2 border-border bg-card text-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent hover:shadow-md disabled:cursor-not-allowed disabled:opacity-55">{socialLoading === item.id ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-label="Loading" /> : <ProviderLogo provider={item.id} />}{socialLoading ? "Opening Google…" : "Continue with Google"}</button>)}
+        <div className="mb-6"><h1 className="text-4xl font-black tracking-tight">Old Touch</h1><p className="mt-2 text-lg font-semibold">Sign in</p></div>
+        <div className="mb-5"><QuickTextSize /></div>
+        <div className="flex items-center justify-center gap-4" aria-label="Sign in with Google">
+          {providers.map((item) => <button key={item.id} type="button" aria-label={`Continue with ${item.label}`} title={`Continue with ${item.label}`} onClick={() => void handleSocialLogin(item.id)} disabled={Boolean(socialLoading)} className="group flex min-h-14 w-full items-center justify-center gap-3 px-3 font-extrabold rounded-2xl border border-border bg-card text-foreground shadow-sm transition-all hover:bg-accent hover:shadow-md disabled:cursor-not-allowed disabled:opacity-55">{socialLoading === item.id ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-label="Loading" /> : <ProviderLogo provider={item.id} />}{socialLoading ? "Opening Google…" : "Continue with Google"}</button>)}
         </div>
-        <div className="my-7 flex items-center gap-3 text-muted-foreground"><div className="h-px flex-1 bg-border" /><span className="text-base font-bold">OR EMAIL</span><div className="h-px flex-1 bg-border" /></div>
+        <div className="my-7 flex items-center gap-3 text-muted-foreground"><div className="h-px flex-1 bg-border" /><span className="text-base font-bold">Or use email</span><div className="h-px flex-1 bg-border" /></div>
         <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void handleLogin(); }}>
           <FormField label="Email address" placeholder="you@example.com" type="email" autoComplete="email" value={identifier} onChange={setIdentifier} />
           <FormField label="Password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={setPassword} />
           {error && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{error}</p>}
           {notice && <p role="status" className="rounded-2xl bg-primary/10 p-4 text-base font-bold text-primary">{notice}</p>}
-          <button type="submit" disabled={loading || !identifier.trim() || !password} className="w-full rounded-3xl bg-primary px-6 py-5 text-2xl font-extrabold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{loading ? "Logging in…" : "Log In with Email"}</button>
+          <button type="submit" disabled={loading || !identifier.trim() || !password} className="w-full rounded-3xl bg-primary px-6 py-5 text-2xl font-extrabold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{loading ? "Logging in…" : "Sign in with email"}</button>
           <button type="button" onClick={() => void handleForgotPassword()} disabled={resetting} className="py-2 text-lg font-bold text-primary disabled:opacity-50">{resetting ? "Sending…" : "Forgot password?"}</button>
         </form>
-        <div className="mt-auto pt-8 text-center"><p className="text-lg font-semibold text-muted-foreground">New to Old Touch?</p><Link to="/signup" className="mt-2 block rounded-3xl border-2 border-primary px-6 py-4 text-xl font-extrabold text-primary">Create an Account</Link></div>
+        <div className="mt-auto pt-8 text-center"><p className="text-lg font-semibold text-muted-foreground">New to Old Touch?</p><Link to="/signup" className="mt-2 block rounded-3xl border-2 border-primary px-6 py-4 text-xl font-extrabold text-primary">Create an account</Link></div>
         <div className="mt-6 grid gap-3">
-          <QuickTextSize />
           <Link to="/emergency" className="rounded-2xl border-2 border-emergency px-4 py-3 text-center font-extrabold text-foreground">Emergency help</Link>
         </div>
       </main>
