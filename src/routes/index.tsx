@@ -37,35 +37,35 @@ function HomeGate() {
 }
 
 function HomeScreen() {
-  const shortcuts = [
-    { to: "/notifications", label: "Alerts", icon: Bell },
-    { to: "/profile", label: "Settings", icon: UserRound },
-  ] as const;
-
-  return <AppShell>
-    <header className="px-5 pb-3 pt-6">
-      <div className="rounded-3xl bg-primary px-4 py-5 text-primary-foreground">
+  return (
+    <AppShell>
+      <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-4 pt-6">
         <h1 className="text-3xl font-black tracking-tight">Old Touch</h1>
-        <p className="mt-1 text-base font-semibold">Namaste! What would you like to do?</p>
-      </div>
-    </header>
-    <main className="flex flex-col gap-3 px-5 pb-6">
-      <BigButton variant="emergency" icon={AlertTriangle} label="Emergency" description="Call for help or reach a contact" to="/emergency" />
-      <nav aria-label="Account" className="grid grid-cols-2 gap-2">
-        {shortcuts.map(({ to, label, icon: Icon }) => (
-          <Link key={to} to={to} className="flex min-h-12 flex-wrap items-center justify-center gap-2 rounded-2xl border border-border bg-card px-2 py-2 text-center text-base font-bold hover:bg-accent">
-            <Icon className="size-5 shrink-0" aria-hidden="true" />
-            {label}
-          </Link>
-        ))}
-      </nav>
-      <QuickTextSize />
-      <BigButton icon={CalendarPlus} label="Host an event" description="Plan a get-together" to="/host-event" />
-      <BigButton icon={Users} label="My community" description="News from people near you" to="/community" />
-      <BigButton icon={MessageCircle} label="Friends and messages" description="Chat and share updates" to="/social" />
-      <BigButton icon={MapPin} label="Near me" description="Hospitals, pharmacies & more" to="/near-me" />
-      <BigButton icon={Salad} label="Healthy food" description="Good restaurants nearby" to="/healthy-food" />
-      <BigButton icon={CarTaxiFront} label="Book a cab" description="Open Uber to book a ride" to="/book-a-cab" />
-    </main>
-  </AppShell>;
+        <Link to="/profile" className="flex min-h-12 items-center gap-2 rounded-xl border bg-card px-3 py-2 font-bold hover:bg-accent">
+          <UserRound className="size-5 shrink-0" aria-hidden="true" /> Settings
+        </Link>
+      </header>
+      <main className="grid gap-6 px-5 pb-8">
+        <BigButton variant="emergency" icon={AlertTriangle} label="Emergency help" description="Call for help or reach a saved contact" to="/emergency" />
+
+        <QuickTextSize />
+
+        <section aria-labelledby="people-heading" className="grid gap-3">
+          <h2 id="people-heading" className="text-2xl font-black">Stay in touch</h2>
+          <BigButton icon={MessageCircle} label="Friends and messages" description="Chat and share updates" to="/social" />
+          <BigButton icon={Users} label="My community" description="Read local news and event invites" to="/community" />
+          <BigButton icon={CalendarPlus} label="Host an event" description="Plan a get-together" to="/host-event" />
+          <BigButton icon={Bell} label="Alerts" to="/notifications" />
+        </section>
+
+        <section aria-labelledby="places-heading" className="grid gap-3">
+          <h2 id="places-heading" className="text-2xl font-black">Places and travel</h2>
+          <BigButton icon={MapPin} label="Near me" description="Find hospitals, pharmacies and more" to="/near-me" />
+          <BigButton icon={Salad} label="Healthy food" description="Find nearby places to eat" to="/healthy-food" />
+          <BigButton icon={CarTaxiFront} label="Book a cab" description="Open Uber to book a ride" to="/book-a-cab" />
+        </section>
+
+      </main>
+    </AppShell>
+  );
 }
