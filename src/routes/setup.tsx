@@ -76,7 +76,7 @@ function SetupScreen() {
   if (loading) return <AppShell><main className="flex flex-1 items-center justify-center p-6"><p className="text-2xl font-bold">Loading your setup…</p></main></AppShell>;
 
   return <AppShell><main className="flex flex-1 flex-col p-6 pt-10">
-    <div className="mb-8"><h1 className="text-4xl font-black">A few things first</h1><p className="mt-2 text-lg font-semibold text-muted-foreground">These help Old Touch show useful local information and make it easier to get help.</p></div>
+    <div className="mb-8"><img src="/old-touch-mark.svg" alt="" width={48} height={48} className="mb-3 inline-block shrink-0" /><h1 className="text-4xl font-black">A few things first</h1><p className="mt-2 text-lg font-semibold text-muted-foreground">These help Old Touch show useful local information and make it easier to get help.</p></div>
     <div className="flex flex-col gap-5">
       <FormField label="Your town or city" placeholder="e.g. New Delhi" value={city} onChange={setCity} />
       <FormField label="Emergency contact" placeholder="e.g. Ramesh — 98765 43210" value={emergencyContact} onChange={setEmergencyContact} />

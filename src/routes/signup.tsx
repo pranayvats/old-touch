@@ -47,7 +47,7 @@ function SignupScreen() {
   };
 
   return <AppShell><main className="flex flex-1 flex-col p-6 pt-10">
-    <div className="mb-8 text-center"><h1 className="text-4xl font-black">Join Old Touch</h1></div>
+    <div className="mb-8 text-center"><img src="/old-touch-mark.svg" alt="" width={48} height={48} className="mb-3 inline-block shrink-0" /><h1 className="text-4xl font-black">Join Old Touch</h1></div>
     <div className="mb-2 flex items-center justify-center gap-4" aria-label="Sign up with Google">
       {providers.map((item) => <button key={item.id} type="button" aria-label={`Sign up with ${item.label}`} title={`Sign up with ${item.label}`} onClick={() => void handleSocialSignup(item.id)} disabled={Boolean(socialLoading)} className="group flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-border bg-card text-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:bg-accent hover:shadow-md disabled:cursor-not-allowed disabled:opacity-55">{socialLoading === item.id ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-label="Loading"/> : <ProviderLogo provider={item.id}/>}</button>)}
     </div>

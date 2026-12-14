@@ -50,7 +50,7 @@ function ResetPasswordScreen() {
     <AppShell>
       <main className="flex flex-1 flex-col p-6 pt-10">
         <div className="mb-8">
-          <h1 className="text-4xl font-black">Choose a new password</h1>
+          <img src="/old-touch-mark.svg" alt="" width={48} height={48} className="mb-3 inline-block shrink-0" /><h1 className="text-4xl font-black">Choose a new password</h1>
           <p className="mt-2 text-lg font-semibold text-muted-foreground">Make it something you can remember but others cannot guess.</p>
         </div>
         {checking ? (

@@ -40,7 +40,7 @@ function HomeScreen() {
   return (
     <AppShell>
       <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-4 pt-6">
-        <h1 className="text-3xl font-black tracking-tight">Old Touch</h1>
+        <div className="flex items-center gap-3"><img src="/old-touch-mark.svg" alt="" width={40} height={40} className="inline-block shrink-0" /><h1 className="text-3xl font-black tracking-tight">Old Touch</h1></div>
         <Link to="/profile" className="flex min-h-12 items-center gap-2 rounded-xl border bg-card px-3 py-2 font-bold hover:bg-accent">
           <UserRound className="size-5 shrink-0" aria-hidden="true" /> Settings
         </Link>
