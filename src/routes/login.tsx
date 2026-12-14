@@ -84,6 +84,9 @@ function LoginScreen() {
     <AppShell>
       <main className="flex flex-1 flex-col p-6 pt-10">
         <div className="mb-6"><img src="/old-touch-mark.svg" alt="" width={48} height={48} className="mb-3 inline-block shrink-0" /><h1 className="text-4xl font-black tracking-tight">Old Touch</h1><p className="mt-2 text-lg font-semibold">Sign in</p></div>
+        <div className="mb-5 grid gap-3">
+          <Link to="/emergency" className="flex min-h-12 items-center justify-center rounded-2xl border-2 border-emergency px-4 py-3 text-center font-extrabold text-foreground">Emergency help</Link>
+        </div>
         <div className="mb-5"><QuickTextSize /></div>
         <div className="flex items-center justify-center gap-4" aria-label="Sign in with Google">
           {providers.map((item) => <button key={item.id} type="button" aria-label={`Continue with ${item.label}`} title={`Continue with ${item.label}`} onClick={() => void handleSocialLogin(item.id)} disabled={Boolean(socialLoading)} className="group flex min-h-14 w-full items-center justify-center gap-3 px-3 font-extrabold rounded-2xl border border-border bg-card text-foreground shadow-sm transition-all hover:bg-accent hover:shadow-md disabled:cursor-not-allowed disabled:opacity-55">{socialLoading === item.id ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-label="Loading" /> : <ProviderLogo provider={item.id} />}{socialLoading ? "Opening Google…" : "Continue with Google"}</button>)}
@@ -98,9 +101,6 @@ function LoginScreen() {
           <button type="button" onClick={() => void handleForgotPassword()} disabled={resetting} className="py-2 text-lg font-bold text-primary disabled:opacity-50">{resetting ? "Sending…" : "Forgot password?"}</button>
         </form>
         <div className="mt-auto pt-8 text-center"><p className="text-lg font-semibold text-muted-foreground">New to Old Touch?</p><Link to="/signup" className="mt-2 block rounded-3xl border-2 border-primary px-6 py-4 text-xl font-extrabold text-primary">Create an account</Link></div>
-        <div className="mt-6 grid gap-3">
-          <Link to="/emergency" className="rounded-2xl border-2 border-emergency px-4 py-3 text-center font-extrabold text-foreground">Emergency help</Link>
-        </div>
       </main>
     </AppShell>
   );
