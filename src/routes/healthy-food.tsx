@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { MapPin, Phone, Navigation, RefreshCw, Leaf } from "lucide-react";
+import { MapPin, Phone, RefreshCw, Leaf } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
+import { PlaceDirections } from "@/components/PlaceDirections";
 import {
   RESTAURANT_FILTERS,
   describeLocationError,
-  directionsLink,
   formatDistance,
   getCurrentPosition,
   searchNearby,
@@ -150,15 +150,8 @@ function HealthyFoodScreen() {
                 {place.cuisine && <span className="capitalize">{place.cuisine}</span>}
               </div>
 
-              <div className={`mt-4 grid gap-3 ${place.phone ? "grid-cols-2" : "grid-cols-1"}`}>
-                <a
-                  href={directionsLink(place)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-lg font-bold text-primary-foreground"
-                >
-                  <Navigation className="h-5 w-5" aria-hidden="true" /> Directions
-                </a>
+              <div className="mt-4 grid gap-3">
+                <PlaceDirections place={place} />
                 {place.phone && (
                   <a
                     href={`tel:${place.phone.replace(/[^\d+]/g, "")}`}

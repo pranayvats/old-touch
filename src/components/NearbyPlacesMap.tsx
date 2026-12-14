@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PlaceDirections } from "@/components/PlaceDirections";
 import { loadLeaflet } from "@/lib/openstreetmap";
 
 export type NearbyCategory = { label: string; icon: string; tag: string };
@@ -178,7 +179,7 @@ export function NearbyPlacesMap() {
           <div key={`${place.lat}-${place.lng}-${place.name}`} className="rounded-3xl border-2 border-border bg-card p-5 shadow-sm">
             <h3 className="text-xl font-black">{place.name}</h3>
             <p className="mt-1 text-base font-medium text-muted-foreground">{place.address}</p>
-            <a href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`} target="_blank" rel="noreferrer" className="mt-4 inline-flex rounded-2xl bg-primary px-5 py-3 text-lg font-extrabold text-primary-foreground">Directions</a>
+            <div className="mt-4"><PlaceDirections place={place} /></div>
           </div>
         ))}
       </div>
