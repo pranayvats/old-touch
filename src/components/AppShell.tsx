@@ -28,18 +28,25 @@ export function QuickTextSize() {
       <summary className="min-h-12 cursor-pointer px-4 py-3 text-base font-bold">
         Change text size
       </summary>
-      <div role="group" aria-label="Text size" className="grid gap-2 px-3 pb-3">
-        {TEXT_SIZES.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={size === option}
-            onClick={() => { saveTextSize(option); setSize(option); }}
-            className={`min-h-12 rounded-xl border-2 px-3 py-2 text-left font-bold ${size === option ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background"}`}
-          >
-            {TEXT_SIZE_LABELS[option]}
-          </button>
-        ))}
+      <div className="px-3 pb-3">
+        <div role="group" aria-label="Text size" className="relative isolate grid auto-rows-fr">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-xl border-2 border-primary/65 bg-primary/20 shadow-[inset_0_1px_0_#ffffff50] motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
+            style={{ height: `${100 / TEXT_SIZES.length}%`, transform: `translateY(${TEXT_SIZES.indexOf(size) * 100}%)` }}
+          />
+          {TEXT_SIZES.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={size === option}
+              onClick={() => { saveTextSize(option); setSize(option); }}
+              className={`min-h-12 rounded-xl border-2 border-transparent px-3 py-2 text-left font-bold ${size === option ? "text-foreground" : "hover:bg-accent"}`}
+            >
+              {TEXT_SIZE_LABELS[option]}
+            </button>
+          ))}
+        </div>
       </div>
     </details>
   );
