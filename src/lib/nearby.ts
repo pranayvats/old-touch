@@ -17,10 +17,10 @@ export function getCurrentPosition(): Promise<GeolocationPosition> {
         finish(
           reject,
           new Error(
-            "Finding your location is taking too long. Check your location permission and press Try again.",
+            "Your device took too long to share its location. Choose an area instead.",
           ),
         ),
-      9000,
+      16000,
     );
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -31,7 +31,7 @@ export function getCurrentPosition(): Promise<GeolocationPosition> {
         window.clearTimeout(timer);
         finish(reject, error);
       },
-      { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 },
+      { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 },
     );
   });
 }
@@ -48,7 +48,7 @@ export function describeLocationError(error: unknown): string {
     if (error.code === error.POSITION_UNAVAILABLE) {
       return "Your location could not be found. Turn on location (GPS) and press Try again.";
     }
-    return "Finding your location took too long. Press Try again.";
+    return "Your device took too long to share its location. Choose an area instead.";
   }
   return error instanceof Error
     ? error.message

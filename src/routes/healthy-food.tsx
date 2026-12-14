@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MapPin, Phone, RefreshCw, Leaf } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
+import { SearchArea } from "@/components/SearchArea";
 import { MapplsDirections } from "@/components/MapplsDirections";
 import {
   describeLocationError,
@@ -36,36 +37,54 @@ export const Route = createFileRoute("/healthy-food")({
 });
 
 function HealthyFoodScreen() {
+  const locationRequest = useRef(0);
+  const [center, setCenter] = useState<Coordinates>();
   const [places, setPlaces] = useState<FoodPlace[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("Finding your location…");
   const [error, setError] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
 
-  const search = useCallback(async () => {
+  const locate = useCallback(async () => {
+    const request = ++locationRequest.current;
     setLoading(true);
     setError("");
     setStatus("Finding your location…");
     try {
-      const position = await getCurrentPosition();
-      setStatus("Looking for restaurants near you…");
-      const center = {
-        lat: position.coords.latitude,
-        lng: position.coords.longitude,
-      };
-      const results = await findMapplsNearby(vegOnly ? "vegetarian restaurant" : "FODRES", center);
-      setPlaces(results.map((place) => ({ ...place, origin: center, distanceKm: place.distanceKm ?? (place.position ? distanceKm(place.position, center) : null) })).sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity)).slice(0, 25));
-    } catch (searchError) {
-      setPlaces([]);
-      setError(describeLocationError(searchError));
-    } finally {
-      setLoading(false);
+      const { coords } = await getCurrentPosition();
+      if (request === locationRequest.current) {
+        setCenter({ lat: coords.latitude, lng: coords.longitude });
+      }
+    } catch (error) {
+      if (request === locationRequest.current) {
+        setError(describeLocationError(error));
+        setLoading(false);
+      }
     }
-  }, [vegOnly]);
+  }, []);
 
+  useEffect(() => { void locate(); }, [locate]);
+
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    void search();
-  }, [search]);
+    if (!center) return;
+    let cancelled = false;
+    setLoading(true);
+    setError("");
+    setStatus("Looking for restaurants near you…");
+    void findMapplsNearby(vegOnly ? "vegetarian restaurant" : "FODRES", center).then((results) => {
+      if (cancelled) return;
+      const sorted = results.map((place) => ({
+        ...place,
+        origin: center,
+        distanceKm: place.distanceKm ?? (place.position ? distanceKm(place.position, center) : null),
+      })).sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity));
+      setPlaces(sorted.slice(0, 25));
+    }).catch((error: Error) => {
+      if (!cancelled) { setPlaces([]); setError(error.message); }
+    }).finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [center, retry, vegOnly]);
 
   const shown = places;
 
@@ -86,13 +105,18 @@ function HealthyFoodScreen() {
           </button>
           <button
             type="button"
-            onClick={() => void search()}
+            onClick={() => center ? setRetry((count) => count + 1) : void locate()}
             disabled={loading}
             className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-lg font-extrabold text-primary-foreground disabled:opacity-50"
           >
             <RefreshCw className="h-6 w-6" aria-hidden="true" /> Try again
           </button>
         </div>
+
+        <SearchArea onSelect={(point) => {
+          locationRequest.current += 1;
+          setCenter(point);
+        }} />
 
         <p aria-live="polite" className="sr-only">
           {loading ? status : error || `${shown.length} restaurants found`}
