@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { FormField } from "@/components/FormField";
 import { Card } from "@/components/Card";
-import { OpenStreetMap } from "@/components/OpenStreetMap";
+import { MapplsPlacePicker } from "@/components/MapplsPlacePicker";
 import { supabase } from "@/lib/supabase";
-import type { MapLocation } from "@/lib/openstreetmap";
+import type { MapplsPlace } from "@/lib/mappls";
 
 export const Route = createFileRoute("/host-event/details")({
   validateSearch: (search: Record<string, unknown>) => ({ name: typeof search["name"] === "string" ? (search["name"] as string) : "" }),
@@ -23,7 +23,7 @@ function EventDetailsScreen() {
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [location, setLocation] = useState("");
-  const [mapLocation, setMapLocation] = useState<MapLocation | null>(null);
+  const [mapLocation, setMapLocation] = useState<MapplsPlace | null>(null);
   const [inviteText, setInviteText] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -51,10 +51,10 @@ function EventDetailsScreen() {
   const filteredPeople = people.filter((p) => p.full_name.toLowerCase().includes(inviteText.trim().toLowerCase()));
   const togglePerson = (id: string) => setSelected((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
 
-  const handleMapLocation = (selectedLocation: MapLocation) => {
+  const handleMapLocation = useCallback((selectedLocation: MapplsPlace) => {
     setMapLocation(selectedLocation);
-    setLocation(selectedLocation.name);
-  };
+    setLocation([selectedLocation.name, selectedLocation.address].filter(Boolean).join(", "));
+  }, []);
 
   const createEvent = async () => {
     if (!eventName.trim() || !date || !startTime || !location.trim() || saving || message) return;
@@ -79,8 +79,8 @@ function EventDetailsScreen() {
         starts_at: startsAtDate.toISOString(),
         ends_at: endsAtDate?.toISOString() ?? null,
         location_name: location.trim(),
-        location_lat: mapLocation?.lat ?? null,
-        location_lng: mapLocation?.lng ?? null,
+        location_lat: mapLocation?.position?.lat ?? null,
+        location_lng: mapLocation?.position?.lng ?? null,
       }).select("id").single();
       if (eventError || !event) { setError(eventError?.message || "Could not create event."); setSaving(false); return; }
       eventId = event.id;
@@ -114,7 +114,7 @@ function EventDetailsScreen() {
         </div>
         <FormField label="End time" optional type="time" value={endTime} onChange={setEndTime} />
         <FormField label="Location" placeholder="Community hall, Sector 12" value={location} onChange={(value) => { setLocation(value); setMapLocation(null); }} />
-        <OpenStreetMap value={mapLocation} onLocationChange={handleMapLocation} />
+        <MapplsPlacePicker value={mapLocation} onLocationChange={handleMapLocation} />
         <FormField label="Find people to invite" placeholder="Search by name" value={inviteText} onChange={setInviteText} />
         <div className="flex flex-col gap-2">
           {filteredPeople.slice(0, 8).map((person) => (

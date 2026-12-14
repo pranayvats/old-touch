@@ -4,15 +4,18 @@ import { MapPin, Phone, RefreshCw, Leaf } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
-import { PlaceDirections } from "@/components/PlaceDirections";
+import { MapplsDirections } from "@/components/MapplsDirections";
 import {
-  RESTAURANT_FILTERS,
   describeLocationError,
   formatDistance,
   getCurrentPosition,
-  searchNearby,
-  type NearbyPlace,
+  distanceKm,
+  type Coordinates,
 } from "@/lib/nearby";
+
+import { findMapplsNearby, type MapplsPlace } from "@/lib/mappls";
+
+type FoodPlace = MapplsPlace & { origin: Coordinates };
 
 export const Route = createFileRoute("/healthy-food")({
   head: () => ({
@@ -33,7 +36,7 @@ export const Route = createFileRoute("/healthy-food")({
 });
 
 function HealthyFoodScreen() {
-  const [places, setPlaces] = useState<NearbyPlace[]>([]);
+  const [places, setPlaces] = useState<FoodPlace[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("Finding your location…");
   const [error, setError] = useState("");
@@ -50,21 +53,21 @@ function HealthyFoodScreen() {
         lat: position.coords.latitude,
         lng: position.coords.longitude,
       };
-      const results = await searchNearby(RESTAURANT_FILTERS, center);
-      setPlaces(results.slice(0, 25));
+      const results = await findMapplsNearby(vegOnly ? "vegetarian restaurant" : "FODRES", center);
+      setPlaces(results.map((place) => ({ ...place, origin: center, distanceKm: place.distanceKm ?? (place.position ? distanceKm(place.position, center) : null) })).sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity)).slice(0, 25));
     } catch (searchError) {
       setPlaces([]);
       setError(describeLocationError(searchError));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [vegOnly]);
 
   useEffect(() => {
     void search();
   }, [search]);
 
-  const shown = vegOnly ? places.filter((place) => place.vegetarian) : places;
+  const shown = places;
 
   return (
     <AppShell>
@@ -110,7 +113,7 @@ function HealthyFoodScreen() {
         {!loading && !error && shown.length === 0 && (
           <Card>
             <p className="text-lg font-semibold">
-              No restaurants are listed near you on the free community map.
+              No restaurants are listed near you on Mappls.
             </p>
             <p className="mt-1 text-base font-medium text-muted-foreground">
               {vegOnly
@@ -125,17 +128,7 @@ function HealthyFoodScreen() {
             <Card key={place.id}>
               <div className="flex items-start justify-between gap-3">
                 <p className="text-xl font-extrabold text-foreground">{place.name}</p>
-                {place.openNow !== null && (
-                  <span
-                    className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${
-                      place.openNow
-                        ? "bg-primary/10 text-primary"
-                        : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {place.openNow ? "Open now" : "Closed now"}
-                  </span>
-                )}
+
               </div>
 
               <p className="mt-1 text-base font-medium text-muted-foreground">
@@ -145,13 +138,12 @@ function HealthyFoodScreen() {
               <div className="mt-2 flex flex-wrap items-center gap-4 text-lg font-semibold text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <MapPin className="h-5 w-5" aria-hidden="true" />{" "}
-                  {formatDistance(place.distanceKm)}
+                  {place.distanceKm === null ? "Distance unavailable" : formatDistance(place.distanceKm)}
                 </span>
-                {place.cuisine && <span className="capitalize">{place.cuisine}</span>}
               </div>
 
               <div className="mt-4 grid gap-3">
-                <PlaceDirections place={place} />
+                <MapplsDirections origin={place.origin} place={place} />
                 {place.phone && (
                   <a
                     href={`tel:${place.phone.replace(/[^\d+]/g, "")}`}
@@ -165,7 +157,7 @@ function HealthyFoodScreen() {
           ))}
 
         <p className="text-sm font-medium text-muted-foreground">
-          Place information © OpenStreetMap contributors.
+          Place information from Mappls.
         </p>
       </main>
     </AppShell>
