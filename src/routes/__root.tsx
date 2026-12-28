@@ -7,12 +7,13 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { useNetworkStatus } from "../hooks/use-network-status";
 import { clearDrafts } from "../lib/session-drafts";
 import { supabase } from "../lib/supabase";
+import { watchNativeAuth } from "../lib/social-auth";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -59,7 +60,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Old Touch — Stay Connected, Stay Safe" },
       { name: "description", content: "Old Touch is a simple, friendly app for older adults: emergency help, local community, nearby places, healthy food, and cab booking." },
       { property: "og:title", content: "Old Touch — Stay Connected, Stay Safe" },
@@ -104,6 +105,12 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const online = useNetworkStatus();
+  const router = useRouter();
+  const [authError, setAuthError] = useState(false);
+  useEffect(() => watchNativeAuth(
+    recovery => { setAuthError(false); void router.navigate({ to: recovery ? "/reset-password" : "/", replace: true }); },
+    () => { setAuthError(true); },
+  ), [router]);
   useEffect(() => {
     if (import.meta.env.PROD && "serviceWorker" in navigator) {
       void navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -117,8 +124,10 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {!online && <div role="status" className="bg-muted px-4 py-3 text-center text-lg font-bold">You are offline. Check your internet connection.</div>}
+      {authError && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 bg-muted p-4 font-bold"><p>Sign-in was not completed. Open the login screen and try again.</p><button type="button" onClick={() => { setAuthError(false); void router.navigate({ to: "/login", replace: true }); }} className="min-h-12 rounded-xl bg-primary px-4 text-primary-foreground">Go to login</button></div>}
       <Outlet />
     </QueryClientProvider>
   );
 }
+
 
