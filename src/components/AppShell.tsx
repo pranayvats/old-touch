@@ -14,7 +14,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-muted/40 text-foreground transition-colors duration-200">
-      <div className="app-shell shadow-xl">{children}</div>
+      <div className="app-shell sm:border-x sm:border-border">{children}</div>
     </div>
   );
 }
@@ -24,15 +24,15 @@ export function QuickTextSize() {
   useEffect(() => setSize(getStoredTextSize()), []);
 
   return (
-    <details className="rounded-2xl border-2 border-border bg-card">
-      <summary className="min-h-12 cursor-pointer px-3 py-3 text-base font-bold">
+    <details className="rounded-xl border border-border bg-card">
+      <summary className="min-h-12 cursor-pointer px-3 py-3 text-base font-semibold">
         Text size
       </summary>
       <div className="px-3 pb-3">
         <div role="group" aria-label="Text size" className="relative isolate grid auto-rows-fr">
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-xl border-2 border-primary/65 bg-primary/20 shadow-[inset_0_1px_0_#ffffff50] motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-xl border-2 border-primary/65 bg-primary/20 motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
             style={{ height: `${100 / TEXT_SIZES.length}%`, transform: `translateY(${TEXT_SIZES.indexOf(size) * 100}%)` }}
           />
           {TEXT_SIZES.map((option) => (
@@ -41,7 +41,7 @@ export function QuickTextSize() {
               type="button"
               aria-pressed={size === option}
               onClick={() => { saveTextSize(option); setSize(option); }}
-              className={`min-h-12 rounded-xl border-2 border-transparent px-3 py-2 text-left font-bold ${size === option ? "text-foreground" : "hover:bg-accent"}`}
+              className={`min-h-12 rounded-xl border-2 border-transparent px-3 py-2 text-left font-semibold ${size === option ? "text-foreground" : "hover:bg-accent"}`}
             >
               {TEXT_SIZE_LABELS[option]}
             </button>
