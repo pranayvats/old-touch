@@ -1,17 +1,44 @@
+import { Capacitor } from "@capacitor/core";
+import type { GeolocationPlugin } from "@capacitor/geolocation";
+
 export type Coordinates = { lat: number; lng: number };
 
-/** Try a quick cached/network fix first, then GPS if the provider times out. */
-export async function getCurrentPosition(): Promise<GeolocationPosition> {
+type LocationResult = { coords: { latitude: number; longitude: number } };
+type NativeLocation = Pick<GeolocationPlugin, "checkPermissions" | "requestPermissions" | "getCurrentPosition">;
+
+/** Wait for the actual Android permission dialog before starting the GPS timeout. */
+export async function getNativePosition(plugin: NativeLocation): Promise<LocationResult> {
+  let permission = await plugin.checkPermissions();
+  if (permission.location !== "granted" && permission.coarseLocation !== "granted") {
+    permission = await plugin.requestPermissions({ permissions: ["location"] });
+  }
+  if (permission.location !== "granted" && permission.coarseLocation !== "granted") {
+    throw { code: 1 };
+  }
+  const precise = permission.location === "granted";
+  try {
+    return await plugin.getCurrentPosition({ enableHighAccuracy: precise, maximumAge: 60000, timeout: 10000 });
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+    if (code !== "OS-PLUG-GLOC-0010" && code !== "OS-PLUG-GLOC-0002") throw error;
+    return plugin.getCurrentPosition({ enableHighAccuracy: precise, maximumAge: 0, timeout: 18000 });
+  }
+}
+
+/** Native permission and GPS on Android/iOS; browser geolocation on the website. */
+export async function getCurrentPosition(): Promise<LocationResult> {
+  if (Capacitor.isNativePlatform()) {
+    const { Geolocation } = await import("@capacitor/geolocation");
+    return getNativePosition(Geolocation);
+  }
   if (!navigator.geolocation) throw new Error("This device cannot share your location.");
   const attempt = (highAccuracy: boolean, timeout: number) => new Promise<GeolocationPosition>((resolve, reject) => {
     let settled = false;
     const finish = (callback: () => void) => {
       if (settled) return;
       settled = true;
-      window.clearTimeout(timer);
       callback();
     };
-    const timer = window.setTimeout(() => finish(() => reject({ code: 3 })), timeout + 500);
     try {
       navigator.geolocation.getCurrentPosition(
         position => finish(() => resolve(position)),
@@ -31,20 +58,16 @@ export async function getCurrentPosition(): Promise<GeolocationPosition> {
 
 /** Turns any location failure into a sentence an older adult can act on. */
 export function describeLocationError(error: unknown): string {
-  if (
-    error !== null && typeof error === "object" && "code" in error
-  ) {
-    if (error.code === 1) {
-      return "Old Touch does not have permission to see your location. Allow location in your phone or browser settings, then press Try again.";
-    }
-    if (error.code === 2) {
-      return "Your location could not be found. Turn on location (GPS) and press Try again.";
-    }
-    return "Your device took too long to share its location. Choose an area instead.";
+  const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+  if (code === 1 || code === "OS-PLUG-GLOC-0003" || code === "OS-PLUG-GLOC-0008") {
+    return "Location access is off. Allow it in phone settings, or choose an area.";
   }
-  return error instanceof Error
-    ? error.message
-    : "Your location could not be found.";
+  if (code === 2 || code === "OS-PLUG-GLOC-0007" || code === "OS-PLUG-GLOC-0009" || code === "OS-PLUG-GLOC-0017") {
+    return "Turn on location (GPS), then try again.";
+  }
+  if (code === 3 || code === "OS-PLUG-GLOC-0010") return "Location took too long. Try again or choose an area.";
+  return "Could not find your location. Try again or choose an area.";
+
 }
 
 /** Distance in kilometres between two points. */
