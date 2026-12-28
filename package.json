@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "build:mobile": "vite build --config vite.mobile.config.ts"
+    "build:mobile": "vite build --config vite.mobile.config.ts && node scripts/prepare-mobile.mjs"
   },
   "overrides": {
     "rolldown": "~1.6.0"
