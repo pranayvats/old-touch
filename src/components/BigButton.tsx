@@ -14,12 +14,12 @@ interface BigButtonProps {
 }
 
 const base =
-  "grid w-full grid-cols-[2.25rem_minmax(0,1fr)_1rem] items-center min-h-[60px] gap-3 rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-4 focus-visible:ring-ring/30";
+  "grid w-full grid-cols-[2.25rem_minmax(0,1fr)_1rem] items-center min-h-[60px] gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-4 focus-visible:ring-ring/30";
 const variants = {
   default:
-    "border-border bg-card text-card-foreground shadow-sm hover:bg-accent active:bg-accent",
+    "border-border bg-card text-card-foreground hover:bg-accent active:bg-accent",
   emergency:
-    "border-emergency bg-emergency text-emergency-foreground shadow-md hover:brightness-105 active:opacity-90",
+    "border-emergency bg-emergency text-emergency-foreground hover:brightness-105 active:opacity-90",
 };
 
 function Content({
@@ -32,7 +32,7 @@ function Content({
   return (
     <>
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border ${
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
           emergency
             ? "border-emergency-foreground/30 bg-emergency-foreground/15 text-emergency-foreground"
             : "border-transparent bg-primary/10 text-primary"
@@ -42,7 +42,7 @@ function Content({
       </span>
       <span className="min-w-0">
         <span
-          className={`block break-words font-extrabold leading-tight ${
+          className={`block break-words font-semibold leading-tight ${
             emergency ? "text-xl" : "text-lg"
           }`}
         >
@@ -50,7 +50,7 @@ function Content({
         </span>
         {description ? (
           <span
-            className={`mt-0.5 block text-base font-semibold ${
+            className={`mt-0.5 block text-base font-normal ${
               emergency ? "text-emergency-foreground" : "text-muted-foreground"
             }`}
           >

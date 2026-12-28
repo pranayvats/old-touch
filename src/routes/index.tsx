@@ -48,20 +48,23 @@ function HomeScreen() {
   return (
     <AppShell>
       <header className="flex items-center justify-between gap-2 px-4 pb-3 pt-4">
-        <div className="flex min-w-0 items-center gap-2"><img src="/old-touch-mark.svg" alt="" width={36} height={36} className="shrink-0" /><h1 className="text-xl font-black leading-tight tracking-tight">Old Touch</h1></div>
+        <div className="flex min-w-0 items-center gap-2"><img src="/old-touch-mark.svg" alt="" width={36} height={36} className="shrink-0" /><h1 className="text-xl font-semibold leading-tight tracking-tight">Old Touch</h1></div>
         <Link to="/profile" aria-label="Profile and settings" className="flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border bg-card px-2.5 py-2 text-sm font-bold hover:bg-accent">
           <UserRound className="size-4 shrink-0" aria-hidden="true" /> Settings
         </Link>
       </header>
-      <main className="grid min-w-0 gap-3 px-4 pb-5">
+      <main className="grid min-w-0 gap-5 px-4 pb-6 sm:px-6">
+        <div><h2 className="text-3xl font-semibold leading-tight">Welcome to Old Touch</h2><p className="mt-1 text-base text-muted-foreground">Stay connected and find help when you need it.</p></div>
         <BigButton variant="emergency" icon={AlertTriangle} label="Emergency" to="/emergency" />
         <section aria-label="Stay in touch" className="grid gap-2">
+          <h2 className="text-xl font-semibold">Stay in touch</h2>
           <BigButton icon={MessageCircle} label="Friends & chats" to="/social" />
           <BigButton icon={Users} label="My community" to="/community" />
           <BigButton icon={CalendarPlus} label="Host an event" to="/host-event" />
           <BigButton icon={Bell} label="Alerts" to="/notifications" />
         </section>
-        <section aria-label="Places and travel" className="grid gap-2 border-t border-border pt-3">
+        <section aria-label="Places and travel" className="grid gap-2 border-t border-border pt-4">
+          <h2 className="text-xl font-semibold">Places and travel</h2>
           <BigButton icon={MapPin} label="Near me" to="/near-me" />
           <BigButton icon={Salad} label="Healthy food" to="/healthy-food" />
           <BigButton icon={CarTaxiFront} label="Book a cab" to="/book-a-cab" />
