@@ -1,9 +1,11 @@
 export type MapplsPlace = { id: string; name: string; address: string; phone: string | null; position: { lat: number; lng: number } | null; pin: string; distanceKm: number | null };
 
 export function providerError(value: unknown): Error {
-  const raw = typeof value === "string" ? value : "";
+  const raw = errorText(value);
   if (/401|403|passport|unauthori[sz]ed|forbidden|invalid.{0,12}(token|key)|access denied/i.test(raw))
     return new Error("Mappls search access is unavailable. Please try again later.");
+  if (/400|bad request|invalid parameter/i.test(raw))
+    return new Error("Mappls rejected this search. Choose another area or open Mappls directly.");
   if (/429|quota|rate limit/i.test(raw))
     return new Error("Mappls is busy. Please try again in a few minutes.");
   if (/timeout|timed out/i.test(raw))
@@ -11,17 +13,35 @@ export function providerError(value: unknown): Error {
   return new Error("Mappls could not return places. Try again or open Mappls directly.");
 }
 
+function errorText(value: unknown, depth = 0): string {
+  if (depth > 3) return "";
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (!value || typeof value !== "object") return "";
+  const row = value as Record<string, unknown>;
+  return ["message", "error", "errorMessage", "status", "statusCode", "responseCode", "code"]
+    .map(key => errorText(row[key], depth + 1)).join(" ");
+}
+
 function records(response: unknown, depth = 0): unknown[] {
-  if (depth > 4) throw providerError("");
-  if (Array.isArray(response)) return response;
+  if (depth > 5) throw providerError("");
+  if (typeof response === "string") {
+    try { return records(JSON.parse(response), depth + 1); }
+    catch (error) { if (error instanceof SyntaxError) throw providerError(response); throw error; }
+  }
+  if (Array.isArray(response)) {
+    if (response.length === 1 && response[0] && typeof response[0] === "object" && "error" in response[0]) return records(response[0], depth + 1);
+    return response;
+  }
   if (!response || typeof response !== "object") throw providerError(response);
   const data = response as Record<string, unknown>;
-  if (data["error"]) throw providerError(data["error"]);
-  for (const field of ["suggestedLocations", "suggested", "results", "data"]) {
+  const status = Number(data["statusCode"] ?? data["responseCode"] ?? data["status"]);
+  if (data["error"] || status >= 400 || data["success"] === false || data["status"] === "error") throw providerError(data);
+  if (status === 204) return [];
+  for (const field of ["suggestedLocations", "suggested", "results", "data", "result", "response"]) {
     if (data[field] != null) return records(data[field], depth + 1);
   }
   if (data["placeName"] || data["name"]) return [data];
-  throw providerError("");
+  throw providerError(data);
 }
 
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";

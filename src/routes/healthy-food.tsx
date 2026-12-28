@@ -14,6 +14,7 @@ import {
   type Coordinates,
 } from "@/lib/nearby";
 
+import { mapplsNearbyLink } from "@/lib/mappls-links";
 import { findMapplsNearby, type MapplsPlace } from "@/lib/mappls";
 
 type FoodPlace = MapplsPlace & { origin: Coordinates };
@@ -131,6 +132,7 @@ function HealthyFoodScreen() {
         {!loading && error && (
           <div className="rounded-3xl border-2 border-destructive bg-destructive/10 p-5">
             <p className="text-lg font-bold text-destructive">{error}</p>
+            <a href={mapplsNearbyLink(vegOnly ? "vegetarian restaurant" : "FODRES", center)} target="_blank" rel="noopener noreferrer" className="mt-3 block min-h-12 rounded-xl border-2 p-3 text-center font-bold">Search restaurants in Mappls</a>
           </div>
         )}
 
@@ -187,3 +189,4 @@ function HealthyFoodScreen() {
     </AppShell>
   );
 }
+

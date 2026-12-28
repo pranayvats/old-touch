@@ -1,39 +1,32 @@
 export type Coordinates = { lat: number; lng: number };
 
-/** Asks the browser for the current position with a friendly timeout. */
-export function getCurrentPosition(): Promise<GeolocationPosition> {
-  if (!navigator.geolocation) {
-    return Promise.reject(new Error("This device cannot share your location."));
-  }
-  return new Promise((resolve, reject) => {
+/** Try a quick cached/network fix first, then GPS if the provider times out. */
+export async function getCurrentPosition(): Promise<GeolocationPosition> {
+  if (!navigator.geolocation) throw new Error("This device cannot share your location.");
+  const attempt = (highAccuracy: boolean, timeout: number) => new Promise<GeolocationPosition>((resolve, reject) => {
     let settled = false;
-    const finish = (callback: (value: any) => void, value: unknown) => {
+    const finish = (callback: () => void) => {
       if (settled) return;
       settled = true;
-      callback(value);
+      window.clearTimeout(timer);
+      callback();
     };
-    const timer = window.setTimeout(
-      () =>
-        finish(
-          reject,
-          new Error(
-            "Your device took too long to share its location. Choose an area instead.",
-          ),
-        ),
-      16000,
-    );
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        window.clearTimeout(timer);
-        finish(resolve, position);
-      },
-      (error) => {
-        window.clearTimeout(timer);
-        finish(reject, error);
-      },
-      { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 },
-    );
+    const timer = window.setTimeout(() => finish(() => reject({ code: 3 })), timeout + 500);
+    try {
+      navigator.geolocation.getCurrentPosition(
+        position => finish(() => resolve(position)),
+        error => finish(() => reject(error)),
+        { enableHighAccuracy: highAccuracy, maximumAge: highAccuracy ? 0 : 60000, timeout },
+      );
+    } catch (error) { finish(() => reject(error)); }
   });
+  try {
+    return await attempt(false, 7000);
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
+    if (code !== 2 && code !== 3) throw error;
+    return attempt(true, 10000);
+  }
 }
 
 /** Turns any location failure into a sentence an older adult can act on. */

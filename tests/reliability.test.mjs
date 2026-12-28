@@ -27,3 +27,34 @@ test("drafts stay separate per account and conversation and clear on sign-out", 
  assert.equal(readDraft("one","message:three"),"");
  clearDrafts(); assert.equal(readDraft("one","message:two"),"");
 });
+test("reads JSON-encoded plugin responses and nested errors", () => {
+ const row = { mapplsPin: "ABC123", placeName: "Clinic", latitude: "28.5", longitude: "77.3" };
+ assert.equal(readPlaces(JSON.stringify({ response: { results: [row] } }))[0].pin, "ABC123");
+ assert.throws(() => readPlaces({ error: { statusCode: 403, message: "private credential" } }), e => /access/.test(e.message) && !e.message.includes("private credential"));
+ assert.throws(() => readPlaces({ responseCode: 400, results: [] }), /rejected/);
+ assert.deepEqual(readPlaces({ responseCode: 204 }), []);
+});
+import { mapplsNearbyLink } from "../src/lib/mappls-links.ts";
+test("Mappls fallback keeps the selected category and coordinates", () => {
+ assert.equal(mapplsNearbyLink("HLSHSP", { lat: 28.5, lng: 77.3 }), "https://mappls.com/hospitals/near/28.5,77.3");
+ assert.equal(mapplsNearbyLink("vegetarian restaurant", { lat: 28.5, lng: 77.3 }), "https://mappls.com/vegetarian%20restaurant/near/28.5,77.3");
+ assert.equal(mapplsNearbyLink("FODRES"), "https://mappls.com/");
+});
+import { getCurrentPosition } from "../src/lib/nearby.ts";
+test("geolocation retries with GPS after a network fix fails, but not after permission denial", async () => {
+ const prevNavigator=Object.getOwnPropertyDescriptor(globalThis,"navigator");
+ const prevWindow=Object.getOwnPropertyDescriptor(globalThis,"window");
+ const calls=[];
+ try {
+   Object.defineProperty(globalThis,"window",{configurable:true,value:globalThis});
+   Object.defineProperty(globalThis,"navigator",{configurable:true,value:{geolocation:{getCurrentPosition(ok,fail,opts){calls.push(opts.enableHighAccuracy); if(opts.enableHighAccuracy) ok({coords:{latitude:28.5,longitude:77.3}});else fail({code:3});}}}});
+   assert.equal((await getCurrentPosition()).coords.latitude,28.5);
+   assert.deepEqual(calls,[false,true]);
+   globalThis.navigator.geolocation.getCurrentPosition=(_ok,fail)=>{calls.push("denied");fail({code:1});};
+   await assert.rejects(getCurrentPosition(),e=>e.code===1);
+   assert.deepEqual(calls,[false,true,"denied"]);
+ } finally {
+   if(prevNavigator)Object.defineProperty(globalThis,"navigator",prevNavigator);else delete globalThis.navigator;
+   if(prevWindow)Object.defineProperty(globalThis,"window",prevWindow);else delete globalThis.window;
+ }
+});
