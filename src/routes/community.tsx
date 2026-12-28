@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
 import { FormField } from "@/components/FormField";
+import { useAppResume } from "@/hooks/use-app-resume";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/community")({ component: CommunityScreen });
@@ -55,6 +56,8 @@ function CommunityScreen() {
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, []);
+
+  useAppResume(() => { void loadPosts(); void loadInvites(); });
 
   const createPost = async () => {
     const text = content.trim();
@@ -134,3 +137,4 @@ function DeleteOwnPost({ post, deleting, onDelete }: { post: Post; deleting: boo
   if (!own) return null;
   return <button type="button" aria-label="Delete post" disabled={deleting} onClick={onDelete} className="rounded-2xl border px-4 py-2 font-bold disabled:opacity-50"><Trash2 className="inline h-5 w-5" /> {deleting ? "Deleting…" : "Delete"}</button>;
 }
+

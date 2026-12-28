@@ -29,7 +29,7 @@ function EmergencyContactsScreen() {
     const { data, error: loadError } = await supabase.from("emergency_contacts").select("id,name,phone,relationship,is_primary").eq("user_id", id).order("created_at");
     if (loadError) { setError("Your contacts could not be loaded. Please try again."); return; }
     let loaded = (data ?? []) as EmergencyContact[];
-    if (loaded.length > 0 && !loaded.some((contact) => contact.is_primary)) {
+    if (loaded[0] && !loaded.some((contact) => contact.is_primary)) {
       const first = loaded[0];
       const { error: primaryError } = await supabase.from("emergency_contacts").update({ is_primary: true }).eq("id", first.id).eq("user_id", id);
       if (!primaryError) loaded = loaded.map((item) => item.id === first.id ? { ...item, is_primary: true } : item);
@@ -56,10 +56,8 @@ function EmergencyContactsScreen() {
   const makePrimary = async (contactId: string) => {
     if (!userId || saving) return;
     setSaving(true); setError("");
-    const { error: clearError } = await supabase.from("emergency_contacts").update({ is_primary: false }).eq("user_id", userId).eq("is_primary", true);
-    if (clearError) { setError("Could not change the primary contact."); setSaving(false); return; }
-    const { error: setErrorValue } = await supabase.from("emergency_contacts").update({ is_primary: true }).eq("id", contactId).eq("user_id", userId);
-    if (setErrorValue) setError("Could not set this contact as primary.");
+    const { error: setErrorValue } = await supabase.rpc("set_primary_emergency_contact", { p_id: contactId });
+    if (setErrorValue) { setError("Could not set this contact as primary. Please try again."); await load(userId); }
     else setContacts((current) => sortContacts(current.map((item) => ({ ...item, is_primary: item.id === contactId }))));
     setSaving(false);
   };
@@ -87,15 +85,9 @@ function EmergencyContactsScreen() {
   const deleteContact = async (contact: EmergencyContact) => {
     if (!userId || saving) return;
     setSaving(true); setError("");
-    const { error: deleteError } = await supabase.from("emergency_contacts").delete().eq("id", contact.id).eq("user_id", userId);
-    if (deleteError) { setError(`Could not remove this contact: ${deleteError.message}`); setSaving(false); return; }
-    const remaining = contacts.filter((item) => item.id !== contact.id);
-    if (contact.is_primary && remaining.length) {
-      const newPrimary = remaining[0];
-      const { error: primaryError } = await supabase.from("emergency_contacts").update({ is_primary: true }).eq("id", newPrimary.id).eq("user_id", userId);
-      if (primaryError) setError("The contact was removed, but the next primary contact could not be set.");
-      setContacts(sortContacts(remaining.map((item) => ({ ...item, is_primary: item.id === newPrimary.id }))));
-    } else setContacts(remaining);
+    const { error: deleteError } = await supabase.rpc("delete_emergency_contact", { p_id: contact.id });
+    if (deleteError) { setError("Could not remove this contact. Please try again."); setSaving(false); return; }
+    await load(userId);
     setConfirmDelete(null); setSaving(false);
   };
 
@@ -112,3 +104,4 @@ function EmergencyContactsScreen() {
     {confirmDelete && <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-5"><div className="w-full max-w-md rounded-3xl bg-card p-6"><h2 className="text-2xl font-black">Remove {confirmDelete.name}?</h2><p className="mt-2 text-base font-semibold text-muted-foreground">They will no longer appear on your Get Help screen.</p><div className="mt-5 grid grid-cols-2 gap-3"><button type="button" onClick={() => void deleteContact(confirmDelete)} disabled={saving} className="min-h-14 rounded-2xl bg-destructive text-lg font-extrabold text-destructive-foreground">Remove</button><button type="button" onClick={() => setConfirmDelete(null)} className="min-h-14 rounded-2xl border-2 border-border bg-background text-lg font-extrabold">Keep</button></div></div></div>}
   </AppShell>;
 }
+

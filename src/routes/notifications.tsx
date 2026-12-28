@@ -4,6 +4,7 @@ import { BellRing, Check, CheckCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
+import { useAppResume } from "@/hooks/use-app-resume";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/notifications")({ head: () => ({ meta: [{ title: "Notifications — Old Touch" }, { name: "description", content: "Messages and reminders from Old Touch." }] }), component: NotificationsScreen });
@@ -24,6 +25,8 @@ function NotificationsScreen() {
   };
   useEffect(() => { void load(); }, []);
   useEffect(() => { const channel = supabase.channel("notifications-live").on("postgres_changes", { event: "INSERT", schema: "public", table: "social_notifications" }, () => void load()).subscribe(); return () => { void supabase.removeChannel(channel); }; }, []);
+  useAppResume(() => { if (!working) void load(); });
+
   const markRead = async (item: Notification) => { setWorking(true); const { error: e } = item.source === "app" ? await supabase.from("notifications").update({ read: true }).eq("id", item.id) : await supabase.from("social_notifications").update({ read_at: new Date().toISOString() }).eq("id", item.id); if (e) setError("That notification could not be marked as read."); else setItems((current) => current.map((x) => x.id === item.id && x.source === item.source ? { ...x, read: true } : x)); setWorking(false); };
   const markAllRead = async () => {
     const unread = items.filter((item) => !item.read);
@@ -55,3 +58,4 @@ function NotificationsScreen() {
     {items.map((item) => <div key={`${item.source}-${item.id}`} className={`rounded-3xl border-2 p-5 shadow-sm ${item.read ? "border-border bg-card" : "border-primary bg-primary/10"}`}><div className="flex items-start gap-3">{!item.read && <BellRing className="mt-1 h-6 w-6 shrink-0 text-primary" />}<div className="min-w-0"><p className="text-xl font-black">{item.title}</p>{item.body && <p className="mt-1 text-base font-semibold">{item.body}</p>}<p className="mt-1 text-sm font-semibold text-muted-foreground">{new Date(item.created_at).toLocaleString(undefined, { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })}</p></div></div>{!item.read && <button type="button" onClick={() => void markRead(item)} disabled={working} className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-border bg-background text-lg font-bold disabled:opacity-50"><Check className="h-5 w-5" />Mark as read</button>}</div>)}
   </main></AppShell>;
 }
+

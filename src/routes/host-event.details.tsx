@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { FormField } from "@/components/FormField";
 import { Card } from "@/components/Card";
 import { MapplsPlacePicker } from "@/components/MapplsPlacePicker";
+import { readDraft, writeDraft } from "@/lib/session-drafts";
 import { supabase } from "@/lib/supabase";
 import type { MapplsPlace } from "@/lib/mappls";
 
@@ -30,12 +31,32 @@ function EventDetailsScreen() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [savedEventId, setSavedEventId] = useState<string | null>(null);
+  const [requestId, setRequestId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [account, setAccount] = useState("");
+  const scope = "event:" + name;
+  const [draftWarning, setDraftWarning] = useState(false);
 
   useEffect(() => {
     void (async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!user) { setError("Please sign in before creating an event."); return; }
+      const restored = readDraft(user.id, scope);
+      if (restored) {
+        try {
+          const draft = JSON.parse(restored);
+          setEventName(draft.eventName ?? name);
+          setDescription(draft.description ?? "");
+          setDate(draft.date ?? "");
+          setStartTime(draft.startTime ?? "");
+          setEndTime(draft.endTime ?? "");
+          setLocation(draft.location ?? "");
+          setMapLocation(draft.mapLocation ?? null);
+          setSelected(Array.isArray(draft.selected) ? draft.selected : []);
+          setRequestId(typeof draft.requestId === "string" ? draft.requestId : null);
+        } catch { /* Ignore an unreadable draft. */ }
+      }
+      setAccount(user.id);
 
       const { data: profile } = await supabase.from("profiles").select("city").eq("id", user.id).maybeSingle();
       const city = profile?.city?.trim();
@@ -46,7 +67,12 @@ function EventDetailsScreen() {
       if (peopleError) setError(peopleError.message);
       setPeople(data ?? []);
     })();
-  }, []);
+  }, [scope, name]);
+
+  useEffect(() => {
+    if (!account || message) return;
+    setDraftWarning(!writeDraft(account, scope, JSON.stringify({ eventName, description, date, startTime, endTime, location, mapLocation, selected, requestId })));
+  }, [account, scope, eventName, description, date, startTime, endTime, location, mapLocation, selected, requestId, message]);
 
   const filteredPeople = people.filter((p) => p.full_name.toLowerCase().includes(inviteText.trim().toLowerCase()));
   const togglePerson = (id: string) => setSelected((current) => current.includes(id) ? current.filter((x) => x !== id) : [...current, id]);
@@ -62,50 +88,39 @@ function EventDetailsScreen() {
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) { setError("Please log in again."); setSaving(false); return; }
 
-    let eventId = savedEventId;
-    if (!eventId) {
-      const startsAtDate = new Date(`${date}T${startTime}`);
-      const endsAtDate = endTime ? new Date(`${date}T${endTime}`) : null;
-      if (Number.isNaN(startsAtDate.getTime()) || (endsAtDate && Number.isNaN(endsAtDate.getTime()))) {
-        setError("Please enter a valid date and time."); setSaving(false); return;
-      }
-      if (endsAtDate && endsAtDate <= startsAtDate) { setError("End time must be after the start time."); setSaving(false); return; }
-      if (startsAtDate <= new Date()) { setError("Please choose a future date and time."); setSaving(false); return; }
-
-      const { data: event, error: eventError } = await supabase.from("events").insert({
-        host_id: user.id,
-        name: eventName.trim(),
-        description: description.trim() || null,
-        starts_at: startsAtDate.toISOString(),
-        ends_at: endsAtDate?.toISOString() ?? null,
-        location_name: location.trim(),
-        location_lat: mapLocation?.position?.lat ?? null,
-        location_lng: mapLocation?.position?.lng ?? null,
-      }).select("id").single();
-      if (eventError || !event) { setError(eventError?.message || "Could not create event."); setSaving(false); return; }
-      eventId = event.id;
-      setSavedEventId(eventId);
+    const startsAtDate = new Date(`${date}T${startTime}`);
+    const endsAtDate = endTime ? new Date(`${date}T${endTime}`) : null;
+    if (Number.isNaN(startsAtDate.getTime()) || (endsAtDate && Number.isNaN(endsAtDate.getTime()))) {
+      setError("Please enter a valid date and time."); setSaving(false); return;
     }
-
-    const invitees = selected.filter((id) => id !== user.id);
-    if (invitees.length) {
-      const { error: inviteError } = await supabase.from("event_invites").insert(invitees.map((invitee_id) => ({ event_id: eventId, invitee_id, status: "pending" })));
-      if (inviteError) {
-        setError("Your event is saved. Try sending the invitations again.");
-        setSaving(false);
-        return;
-      }
-    }
-
-    setMessage(invitees.length ? `✓ Event created and ${invitees.length} invitation${invitees.length === 1 ? "" : "s"} sent!` : "✓ Event created successfully!");
-    setSaving(false);
+    if (endsAtDate && endsAtDate <= startsAtDate) { setError("End time must be after the start time."); setSaving(false); return; }
+    if (!requestId && startsAtDate <= new Date()) { setError("Please choose a future date and time."); setSaving(false); return; }
+    if (selected.length > 50) { setError("Choose no more than 50 people."); setSaving(false); return; }
+    const id = requestId ?? crypto.randomUUID();
+    setRequestId(id);
+    writeDraft(user.id, scope, JSON.stringify({ eventName, description, date, startTime, endTime, location, mapLocation, selected, requestId: id }));
+    const invitees = selected.filter((person) => person !== user.id);
+    try {
+      const { data, error: eventError } = await supabase.rpc("create_event_with_invites", {
+        p_id: id, p_name: eventName.trim(), p_description: description.trim() || null,
+        p_starts_at: startsAtDate.toISOString(), p_ends_at: endsAtDate?.toISOString() ?? null,
+        p_location: location.trim(), p_lat: mapLocation?.position?.lat ?? null,
+        p_lng: mapLocation?.position?.lng ?? null, p_invitees: invitees,
+      });
+      if (eventError || !data) { setError("Could not confirm the event. Try again to check or finish the same event."); return; }
+      writeDraft(user.id, scope, "");
+      setSavedEventId(data);
+      setMessage("Event saved. You can find it in My Community.");
+    } catch { setError("Connection lost. Try again to check or finish the same event."); }
+    finally { setSaving(false); }
   };
 
   return (
     <AppShell>
       <PageHeader title="Event Details" backTo="/host-event" />
       <main className="flex flex-1 flex-col gap-5 p-5">
-        {!savedEventId && <fieldset disabled={saving} className="min-w-0 space-y-5">
+        {draftWarning && <p role="status">This browser cannot keep your draft. Please keep this page open until you finish.</p>}
+        {!savedEventId && <fieldset disabled={saving || !account || Boolean(requestId)} className="min-w-0 space-y-5">
         <FormField label="Event name" placeholder="Evening walk together" value={eventName} onChange={setEventName} />
         <FormField label="Description" optional placeholder="Tell people what the event is about" multiline value={description} onChange={setDescription} />
         <div className="grid gap-4 min-[540px]:grid-cols-2">
@@ -128,9 +143,10 @@ function EventDetailsScreen() {
         </fieldset>}
         {error && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 font-bold text-destructive">{error}</p>}
         {message && <p role="status" className="rounded-2xl bg-primary/10 p-5 text-center text-xl font-black">{message}</p>}
-        {!message && <button type="button" onClick={createEvent} disabled={saving || !eventName.trim() || !date || !startTime || !location.trim()} className="mt-2 w-full rounded-3xl bg-primary px-6 py-5 text-2xl font-extrabold text-primary-foreground disabled:opacity-50">{saving ? (savedEventId ? "Sending invitations…" : "Creating…") : savedEventId ? "Retry invitations" : "Create event"}</button>}
+        {!message && <button type="button" onClick={createEvent} disabled={!account || saving || !eventName.trim() || !date || !startTime || !location.trim()} className="mt-2 w-full rounded-3xl bg-primary px-6 py-5 text-2xl font-extrabold text-primary-foreground disabled:opacity-50">{saving ? "Creating…" : requestId ? "Try saving again" : "Create event"}</button>}
         {savedEventId && <Link to="/community" className="rounded-3xl border-2 px-6 py-4 text-center text-lg font-bold">Go to My Community</Link>}
       </main>
     </AppShell>
   );
 }
+

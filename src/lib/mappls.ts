@@ -1,4 +1,6 @@
 import type { Coordinates } from "./nearby";
+import { readPlaces, providerError, type MapplsPlace } from "./mappls-results";
+export type { MapplsPlace } from "./mappls-results";
 
 type MapInstance = {
   addListener: (event: string, callback: (event: { lngLat?: Coordinates }) => void) => void;
@@ -7,12 +9,11 @@ type MapInstance = {
 type MapplsSdk = {
   Map: new (id: string, options: { center: Coordinates; zoom: number }) => MapInstance;
   Marker: new (options: { map: MapInstance; position: Coordinates }) => unknown;
-  nearby: (options: { keywords: string; refLocation: [number, number]; geolocation: boolean }, callback: (result: unknown) => void) => unknown;
+  nearby: (options: { keywords: string; refLocation: [number, number] | string; geolocation: boolean }, callback: (result: unknown) => void) => unknown;
   search: new (query: string, options: { geolocation: boolean }, callback: (result: unknown) => void) => unknown;
 };
 
-export type MapplsPlace = { id: string; name: string; address: string; phone: string | null; position: Coordinates | null; pin: string; distanceKm: number | null };
-
+let mapPromise: Promise<MapplsSdk> | undefined;
 let sdkPromise: Promise<MapplsSdk> | undefined;
 
 function loadScript(url: string) {
@@ -31,66 +32,43 @@ function loadScript(url: string) {
   });
 }
 
+function getKey() {
+  return import.meta.env["VITE_MAPPLS_WEB_KEY"]?.trim();
+}
+const getSdk = () => (window as Window & { mappls?: MapplsSdk }).mappls;
+
+export function loadMapplsMap(): Promise<MapplsSdk> {
+  const key = getKey();
+  if (!key) return Promise.reject(new Error("Mappls is unavailable on this deployment."));
+  if (!mapPromise) {
+    const params = new URLSearchParams({ v: "3.0", access_token: key });
+    mapPromise = (async () => {
+      if (!getSdk()?.Map) await loadScript(`https://sdk.mappls.com/map/sdk/web?${params}`);
+      const sdk = getSdk();
+      if (!sdk?.Map) throw new Error("Mappls map could not load.");
+      return sdk;
+    })().catch((error) => { mapPromise = undefined; throw error; });
+  }
+  return mapPromise;
+}
+
 export function loadMappls(): Promise<MapplsSdk> {
-  const key = import.meta.env["VITE_MAPPLS_WEB_KEY"]?.trim();
+  const key = getKey();
   if (!key) return Promise.reject(new Error("Mappls is unavailable on this deployment."));
   if (!sdkPromise) {
-    const params = new URLSearchParams({ v: "3.0", access_token: key });
+    const params = new URLSearchParams({ v: "3.0", access_token: key, libraries: "nearby,search" });
     sdkPromise = (async () => {
-      const sdk = () => (window as Window & { mappls?: MapplsSdk }).mappls;
-      if (!sdk()?.Map) await loadScript(`https://sdk.mappls.com/map/sdk/web?${params}`);
-      if (!sdk()?.nearby || !sdk()?.search) {
-        params.set("libraries", "nearby,search");
+      // Initialize the SDK, not a WebGL map; search does not require a map instance.
+      await loadMapplsMap();
+      if (!getSdk()?.nearby || !getSdk()?.search) {
         await loadScript(`https://sdk.mappls.com/map/sdk/plugins?${params}`);
       }
-      const loaded = sdk();
-      if (!loaded?.Map || !loaded.nearby || !loaded.search) {
-        throw new Error("Mappls maps and search could not load.");
-      }
+      const loaded = getSdk();
+      if (!loaded?.nearby || !loaded.search) throw new Error("Mappls place search could not load.");
       return loaded;
-    })().catch((error) => {
-      sdkPromise = undefined;
-      throw error;
-    });
+    })().catch((error) => { sdkPromise = undefined; throw error; });
   }
   return sdkPromise;
-}
-
-function records(response: unknown): unknown[] {
-  if (Array.isArray(response)) return response;
-  if (!response || typeof response !== "object") throw new Error("Mappls could not return places.");
-  const data = response as Record<string, unknown>;
-  for (const field of ["suggestedLocations", "results", "data"]) {
-    if (data[field] != null) return records(data[field]);
-  }
-  throw new Error("Mappls could not return places.");
-}
-
-const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
-const coordinate = (value: unknown) =>
-  typeof value === "number" || text(value) ? Number(value) : NaN;
-
-function readPlaces(response: unknown): MapplsPlace[] {
-  return records(response).flatMap((value) => {
-    if (!value || typeof value !== "object") return [];
-    const row = value as Record<string, unknown>;
-    const lat = coordinate(row["latitude"] ?? row["lat"]);
-    const lng = coordinate(row["longitude"] ?? row["lng"] ?? row["lon"]);
-    const name = text(row["placeName"] ?? row["name"]) || text(row["placeAddress"]);
-    const position = Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
-    const pin = text(row["mapplsPin"] ?? row["eLoc"]);
-    if (!name || (!position && !pin)) return [];
-    const distance = coordinate(row["distance"]);
-    return [{
-      id: pin || `${lat},${lng},${name}`,
-      name,
-      address: text(row["placeAddress"] ?? row["address"]),
-      position,
-      pin,
-      distanceKm: Number.isFinite(distance) && distance >= 0 ? distance / 1000 : null,
-      phone: text(row["phone"] ?? row["phoneNo"]) || null,
-    }];
-  });
 }
 
 function requestPlaces(start: (callback: (result: unknown) => void) => void) {
@@ -103,7 +81,7 @@ function requestPlaces(start: (callback: (result: unknown) => void) => void) {
       });
     } catch (error) {
       window.clearTimeout(timeout);
-      reject(error);
+      reject(providerError(error instanceof Error ? error.message : error));
     }
   });
 }
@@ -119,3 +97,4 @@ export async function findMapplsPlaces(query: string) {
   const sdk = await loadMappls();
   return requestPlaces((callback) => { new sdk.search(query, { geolocation: false }, callback); });
 }
+

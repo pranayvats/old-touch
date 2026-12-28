@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { loadMappls } from "@/lib/mappls";
+import { loadMapplsMap } from "@/lib/mappls";
 import type { Coordinates } from "@/lib/nearby";
 
 const DEFAULT_CENTER = { lat: 28.6139, lng: 77.209 };
@@ -16,7 +16,7 @@ export function MapplsMap({ center = DEFAULT_CENTER, places, onSelect, zoom = 14
     let cancelled = false;
     let dispose: (() => void) | undefined;
     setError("");
-    void loadMappls().then((sdk) => {
+    void loadMapplsMap().then((sdk) => {
       if (cancelled) return;
       const map = new sdk.Map(id, { center, zoom });
       dispose = () => map.remove();
@@ -29,7 +29,7 @@ export function MapplsMap({ center = DEFAULT_CENTER, places, onSelect, zoom = 14
         if (cancelled) return;
         places.forEach((position) => { new sdk.Marker({ map, position }); });
       });
-    }).catch((error: Error) => { if (!cancelled) setError(error.message); });
+    }).catch((error: Error) => { if (!cancelled) setError("The map cannot be displayed on this device. You can still use the place list or open Mappls."); });
     return () => { cancelled = true; dispose?.(); };
   }, [center, id, onSelect, places, zoom]);
 
@@ -38,3 +38,4 @@ export function MapplsMap({ center = DEFAULT_CENTER, places, onSelect, zoom = 14
     {error && <p role="status" className="rounded-2xl bg-muted p-4 font-bold">{error}</p>}
   </>;
 }
+
