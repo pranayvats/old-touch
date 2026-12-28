@@ -3,6 +3,7 @@ import { SearchArea } from "@/components/SearchArea";
 import { MapplsMap } from "@/components/MapplsMap";
 import { MapplsDirections } from "@/components/MapplsDirections";
 import { describeLocationError, getCurrentPosition, type Coordinates } from "@/lib/nearby";
+import { mapplsNearbyLink } from "@/lib/mappls-links";
 import { findMapplsNearby, type MapplsPlace } from "@/lib/mappls";
 
 const categories = [
@@ -79,7 +80,8 @@ export function NearbyPlacesMap() {
       {center && <button type="button" aria-expanded={showMap} onClick={() => setShowMap(!showMap)} className="min-h-12 rounded-xl border-2 px-4 font-bold">{showMap ? "Hide map" : "Show map"}</button>}
       {showMap && center && <MapplsMap center={center} places={markers} />}
       {(locationError || searchError) && <p role="alert" className="rounded-2xl bg-muted p-4 font-bold">{locationError || searchError}</p>}
-      {searchError && <div className="grid gap-2"><button type="button" className="min-h-14 rounded-2xl bg-primary px-4 font-bold text-primary-foreground" onClick={() => setRetry(x => x + 1)}>Try search again</button><a href="https://mappls.com/" target="_blank" rel="noopener noreferrer" className="min-h-12 rounded-xl border-2 p-3 text-center font-bold">Open Mappls directly</a></div>}
+      {locationError && !center && <a href="https://mappls.com/" target="_blank" rel="noopener noreferrer" className="block min-h-12 rounded-xl border-2 p-3 text-center font-bold">Open Mappls directly</a>}
+      {searchError && <div className="grid gap-2"><button type="button" className="min-h-14 rounded-2xl bg-primary px-4 font-bold text-primary-foreground" onClick={() => setRetry(x => x + 1)}>Try search again</button><a href={mapplsNearbyLink(category, center)} target="_blank" rel="noopener noreferrer" className="min-h-12 rounded-xl border-2 p-3 text-center font-bold">Search this area in Mappls</a></div>}
       {loading && <p role="status">Finding places near you…</p>}
       {center && !loading && !searchError && !places.length && <p>No matching places found nearby.</p>}
       {places.map((place) => (
