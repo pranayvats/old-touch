@@ -24,11 +24,11 @@ export function FormField({
 }: FormFieldProps) {
   const id = useId();
   const inputClass =
-    "block min-w-0 w-full rounded-2xl border-2 border-input bg-card px-4 py-4 text-xl font-semibold text-foreground placeholder:font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring";
+    "block min-w-0 w-full rounded-2xl border-2 border-input bg-card min-h-12 px-3 py-3 text-base font-semibold text-foreground placeholder:font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring";
 
   return (
-    <div className="min-w-0 space-y-2">
-      <label htmlFor={id} className="block text-lg font-bold text-foreground">
+    <div className="min-w-0 space-y-1.5">
+      <label htmlFor={id} className="block text-base font-bold text-foreground">
         {label}
         {optional ? (
           <span className="ml-2 text-base font-semibold text-muted-foreground">
@@ -59,3 +59,4 @@ export function FormField({
     </div>
   );
 }
+
