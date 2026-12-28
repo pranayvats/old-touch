@@ -12,6 +12,9 @@ const cities = [
 
 export function SearchArea({ onSelect }: { onSelect: (point: Coordinates) => void }) {
   const [open, setOpen] = useState(false);
+  const [latitude, setLatitude] = useState("");
+  const [longitude, setLongitude] = useState("");
+  const [error, setError] = useState("");
 
   return (
     <div className="space-y-3">
@@ -26,7 +29,20 @@ export function SearchArea({ onSelect }: { onSelect: (point: Coordinates) => voi
             </button>
           ))}
         </div>
-        <p>For another area, zoom in and tap the map.</p>
+        <p>For another area, tap the map or enter coordinates.</p>
+        <form className="grid gap-2" onSubmit={(event) => {
+          event.preventDefault();
+          const lat = Number(latitude.trim()), lng = Number(longitude.trim());
+          if (!latitude.trim() || !longitude.trim() || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+            setError("Enter a valid latitude and longitude."); return;
+          }
+          setError(""); onSelect({ lat, lng }); setOpen(false);
+        }}>
+          <label>Latitude <input className="w-full rounded-xl border-2 bg-card p-3" type="number" step="any" inputMode="decimal" value={latitude} onChange={(e) => setLatitude(e.target.value)} /></label>
+          <label>Longitude <input className="w-full rounded-xl border-2 bg-card p-3" type="number" step="any" inputMode="decimal" value={longitude} onChange={(e) => setLongitude(e.target.value)} /></label>
+          {error && <p role="alert">{error}</p>}
+          <button className="min-h-12 rounded-xl bg-primary p-3 font-bold text-primary-foreground">Use these coordinates</button>
+        </form>
         <MapplsMap center={mapCenter} zoom={5} places={noMarkers} onSelect={(point) => { onSelect(point); setOpen(false); }} />
       </>}
     </div>
