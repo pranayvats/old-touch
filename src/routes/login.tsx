@@ -3,28 +3,12 @@ import { useEffect, useState } from "react";
 import { AppShell, QuickTextSize } from "@/components/AppShell";
 import { FormField } from "@/components/FormField";
 import { supabase } from "@/lib/supabase";
+import { SocialSignIn } from "@/components/SocialSignIn";
+import { authRedirect } from "@/lib/social-auth";
 
 export const Route = createFileRoute("/login")({ component: LoginScreen });
 
-type Provider = "google";
-
-const providers: Array<{ id: Provider; label: string }> = [
-  { id: "google", label: "Google" },
-];
-
-function ProviderLogo({ provider }: { provider: Provider }): React.ReactElement | null {
-  if (provider === "google") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6">
-        <path fill="#4285F4" d="M21.35 12.27c0-.79-.07-1.55-.22-2.27H12v4.3h5.24a4.48 4.48 0 0 1-1.94 2.94v2.44h3.14c1.84-1.7 2.91-4.2 2.91-7.41Z" />
-        <path fill="#34A853" d="M12 21.8c2.64 0 4.86-.87 6.47-2.36l-3.14-2.44c-.87.58-1.98.92-3.33.92-2.56 0-4.72-1.73-5.5-4.05H3.26v2.52A9.77 9.77 0 0 0 12 21.8Z" />
-        <path fill="#FBBC05" d="M6.5 13.87a5.87 5.87 0 0 1 0-3.74V7.61H3.26a9.8 9.8 0 0 0 0 8.78l3.24-2.52Z" />
-        <path fill="#EA4335" d="M12 6.08c1.44 0 2.74.5 3.76 1.49l2.82-2.82C16.85 3.17 14.64 2.2 12 2.2a9.77 9.77 0 0 0-8.74 5.41l3.24 2.52C7.28 7.81 9.44 6.08 12 6.08Z" />
-      </svg>
-    );
-  }
-  return null;
-}
+const validEmail = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 function LoginScreen() {
   const navigate = useNavigate();
@@ -33,11 +17,16 @@ function LoginScreen() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
-  const [socialLoading, setSocialLoading] = useState<Provider | "">("");
   const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     let active = true;
+    const params = new URLSearchParams(window.location.search);
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    if (params.has("error") || fragment.has("error") || params.has("error_code") || fragment.has("error_code")) {
+      setError("Sign-in was not completed. Try again or use email.");
+      window.history.replaceState(window.history.state, "", "/login");
+    }
     void supabase.auth.getSession().then(({ data }) => {
       if (!active || !data.session) return;
       navigate({ to: "/", replace: true });
@@ -45,63 +34,57 @@ function LoginScreen() {
     return () => { active = false; };
   }, [navigate]);
 
-  const handleSocialLogin = async (provider: Provider) => {
-    if (socialLoading) return;
-    setSocialLoading(provider); setError(""); setNotice("");
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/login` },
-    });
-    if (oauthError) {
-      setError(oauthError.message);
-      setSocialLoading("");
-    }
-  };
-
   const handleLogin = async () => {
     const value = identifier.trim().toLowerCase();
-    if (!value || loading) return;
-    if (!value.includes("@")) { setError("Please use Google sign-in above, or enter an email address."); return; }
+    if (!value || loading || resetting) return;
+    if (!validEmail(value)) { setError("Enter an email address, or continue with Google or X."); return; }
     if (!password) { setError("Enter your password."); return; }
     setLoading(true); setError(""); setNotice("");
-    const { error: authError } = await supabase.auth.signInWithPassword({ email: value, password });
-    if (authError) { setError(authError.message); setLoading(false); return; }
-    localStorage.setItem("old-touch-logged-in", "true");
-    navigate({ to: "/" });
+    try {
+      const { error: authError } = await supabase.auth.signInWithPassword({ email: value, password });
+      if (authError) { setError("Could not sign in. Check your email and password, or reset your password."); return; }
+      localStorage.setItem("old-touch-logged-in", "true");
+      navigate({ to: "/" });
+    } catch { setError("Could not connect. Check your internet connection and try again."); }
+    finally { setLoading(false); }
   };
 
   const handleForgotPassword = async () => {
     const value = identifier.trim().toLowerCase();
-    if (!value.includes("@")) { setError("Enter the email address linked to your Old Touch account to reset its password."); return; }
+    if (loading || resetting) return;
+    setNotice("");
+    if (!validEmail(value)) { setError("Enter the email address linked to your Old Touch account to reset its password."); return; }
     setResetting(true); setError(""); setNotice("");
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(value, { redirectTo: `${window.location.origin}/reset-password` });
-    if (resetError) setError(resetError.message);
-    else setNotice("Password reset email sent. Open it to choose a new password.");
-    setResetting(false);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(value, { redirectTo: authRedirect(true) });
+      if (resetError?.status === 429) setError("Please wait a minute before trying again.");
+      else if (resetError) setError("Could not request a reset. Please try again later.");
+      else setNotice("If an account exists for this email, you’ll receive a reset link. Check your inbox and spam folder.");
+    } catch { setError("Could not connect. Check your internet connection and try again."); }
+    finally { setResetting(false); }
   };
 
   return (
     <AppShell>
-      <main className="flex flex-1 flex-col p-6 pt-10">
-        <div className="mb-6"><img src="/old-touch-mark.svg" alt="" width={48} height={48} className="mb-3 inline-block shrink-0" /><h1 className="text-4xl font-black tracking-tight">Old Touch</h1><p className="mt-2 text-lg font-semibold">Sign in</p></div>
-        <div className="mb-5 grid gap-3">
+      <main className="flex flex-1 flex-col gap-3 p-4 sm:p-6">
+        <div className="flex items-center gap-3"><img src="/old-touch-mark.svg" alt="" width={48} height={48} className="shrink-0" /><div className="min-w-0"><h1 className="text-2xl font-black leading-tight">Old Touch</h1><p className="text-base font-semibold">Sign in</p></div></div>
+        <div className="grid gap-2">
           <Link to="/emergency" className="flex min-h-12 items-center justify-center rounded-2xl border-2 border-emergency px-4 py-3 text-center font-extrabold text-foreground">Emergency help</Link>
         </div>
-        <div className="mb-5"><QuickTextSize /></div>
-        <div className="flex items-center justify-center gap-4" aria-label="Sign in with Google">
-          {providers.map((item) => <button key={item.id} type="button" aria-label={`Continue with ${item.label}`} title={`Continue with ${item.label}`} onClick={() => void handleSocialLogin(item.id)} disabled={Boolean(socialLoading)} className="group flex min-h-14 w-full items-center justify-center gap-3 px-3 font-extrabold rounded-2xl border border-border bg-card text-foreground shadow-sm transition-all hover:bg-accent hover:shadow-md disabled:cursor-not-allowed disabled:opacity-55">{socialLoading === item.id ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" aria-label="Loading" /> : <ProviderLogo provider={item.id} />}{socialLoading ? "Opening Google…" : "Continue with Google"}</button>)}
-        </div>
-        <div className="my-7 flex items-center gap-3 text-muted-foreground"><div className="h-px flex-1 bg-border" /><span className="text-base font-bold">Or use email</span><div className="h-px flex-1 bg-border" /></div>
-        <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void handleLogin(); }}>
+        <QuickTextSize />
+        <SocialSignIn disabled={loading || resetting} onError={(message) => { setError(message); setNotice(""); }} />
+        {error && <p role="alert" className="mt-3 rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{error}</p>}
+        <div className="my-1 flex items-center gap-3 text-muted-foreground"><div className="h-px flex-1 bg-border" /><span className="text-base font-bold">Or use email</span><div className="h-px flex-1 bg-border" /></div>
+        <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void handleLogin(); }}>
           <FormField label="Email address" placeholder="you@example.com" type="email" autoComplete="email" value={identifier} onChange={setIdentifier} />
           <FormField label="Password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={setPassword} />
-          {error && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{error}</p>}
           {notice && <p role="status" className="rounded-2xl bg-primary/10 p-4 text-base font-bold text-primary">{notice}</p>}
-          <button type="submit" disabled={loading || !identifier.trim() || !password} className="w-full rounded-3xl bg-primary px-6 py-5 text-2xl font-extrabold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{loading ? "Logging in…" : "Sign in with email"}</button>
-          <button type="button" onClick={() => void handleForgotPassword()} disabled={resetting} className="py-2 text-lg font-bold text-primary disabled:opacity-50">{resetting ? "Sending…" : "Forgot password?"}</button>
+          <button type="submit" disabled={loading || resetting || !identifier.trim() || !password} className="w-full min-h-14 rounded-2xl bg-primary px-3 py-3 text-lg font-extrabold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{loading ? "Logging in…" : "Sign in"}</button>
+          <button type="button" onClick={() => void handleForgotPassword()} disabled={resetting || loading} className="min-h-12 py-2 text-base font-bold text-primary disabled:opacity-50">{resetting ? "Sending…" : "Forgot password?"}</button>
         </form>
-        <div className="mt-auto pt-8 text-center"><p className="text-lg font-semibold text-muted-foreground">New to Old Touch?</p><Link to="/signup" className="mt-2 block rounded-3xl border-2 border-primary px-6 py-4 text-xl font-extrabold text-primary">Create an account</Link></div>
+        <div className="pt-1 text-center"><p className="text-base font-semibold text-muted-foreground">New to Old Touch?</p><Link to="/signup" className="mt-2 block min-h-12 rounded-2xl border-2 border-primary px-3 py-3 text-base font-extrabold text-primary">Create account</Link></div>
       </main>
     </AppShell>
   );
 }
+

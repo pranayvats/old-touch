@@ -14,6 +14,8 @@ import {
   CircleHelp,
   PhoneCall,
   Users,
+  ChevronDown,
+  ContactRound,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
@@ -58,22 +60,22 @@ function EmergencyScreen() {
   return (
     <AppShell>
       <PageHeader title="Emergency" />
-      <main className="flex flex-col gap-5 p-5">
+      <main className="flex flex-col gap-3 p-4 sm:p-5">
         <a
           href="tel:112"
-          className="flex w-full items-center justify-center gap-3 rounded-3xl bg-emergency px-4 py-6 text-3xl font-black text-emergency-foreground shadow-md active:opacity-90"
+          className="grid w-full grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-3 rounded-2xl bg-emergency px-3 py-4 text-2xl font-black text-emergency-foreground shadow-md active:opacity-90"
         >
-          <PhoneCall className="size-8 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-          <span className="min-w-0 break-words text-left">Call 112<span className="block text-base font-semibold">Emergency services in India</span></span>
+          <PhoneCall className="size-7 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+          <span className="min-w-0 break-words text-left">Call 112<span className="block text-base font-semibold">Emergency services</span></span>
         </a>
 
-        <Link to="/emergency/contact" search={{ reason: undefined }} className="flex min-h-14 items-center justify-center gap-3 rounded-2xl border-2 border-border bg-card px-4 py-3 text-center font-extrabold">
-          <Users className="size-6 shrink-0" aria-hidden="true" /> Call a saved contact
+        <Link to="/emergency/contact" search={{ reason: undefined }} className="grid min-h-14 grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-3 rounded-2xl border-2 border-border bg-card px-3 py-3 text-left font-extrabold">
+          <Users className="size-6 shrink-0" aria-hidden="true" /> <span className="min-w-0">Call a contact</span>
         </Link>
 
-        <details className="min-w-0 rounded-2xl border bg-card p-3">
-          <summary className="min-h-12 cursor-pointer break-words py-2 text-lg font-extrabold">Choose a reason for calling</summary>
-          <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-3">
+        <details className="min-w-0 rounded-2xl border-2 bg-card group">
+          <summary className="grid min-h-14 cursor-pointer list-none grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-3 px-3 py-3 font-extrabold [&::-webkit-details-marker]:hidden"><ChevronDown className="size-6 shrink-0 group-open:rotate-180" aria-hidden="true" /><span>Reason for calling</span></summary>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 px-3 pb-3">
         {options.map((option) => (
           <BigButton
             key={option.label}
@@ -92,12 +94,12 @@ function EmergencyScreen() {
 
         <Link
           to="/emergency/contacts"
-          className="mt-2 flex items-center justify-center gap-3 rounded-3xl border-2 border-border bg-card px-3 py-4 text-center text-lg font-extrabold text-foreground active:bg-accent"
+          className="grid min-h-14 grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-3 rounded-2xl border-2 border-border bg-card px-3 py-3 text-left font-extrabold text-foreground active:bg-accent"
         >
-          <Users className="h-6 w-6" aria-hidden="true" /> Manage my emergency
-          contacts
+          <ContactRound className="size-6 shrink-0" aria-hidden="true" /> <span>Manage contacts</span>
         </Link>
       </main>
     </AppShell>
   );
 }
+
