@@ -90,7 +90,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(() => { const media = window.matchMedia('(prefers-color-scheme: dark)'); const sync = () => { const root = document.documentElement; root.classList.toggle('dark', media.matches); const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', media.matches ? '#17241d' : '#faf7f0'); }; sync(); media.addEventListener?.('change', sync); })();`,
+            __html: `(() => { const media = window.matchMedia('(prefers-color-scheme: dark)'); const sync = () => { const root = document.documentElement; root.classList.toggle('dark', media.matches); const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', media.matches ? '#17241d' : '#faf7f0'); }; sync(); try { const size = localStorage.getItem('old-touch-text-size'); if (['default','large','xlarge'].includes(size)) document.documentElement.dataset.textSize = size; } catch {} media.addEventListener?.('change', sync); })();`,
           }}
         />
       </head>
