@@ -25,8 +25,8 @@ export function QuickTextSize() {
 
   return (
     <details className="rounded-2xl border-2 border-border bg-card">
-      <summary className="min-h-12 cursor-pointer px-4 py-3 text-base font-bold">
-        Change text size
+      <summary className="min-h-12 cursor-pointer px-3 py-3 text-base font-bold">
+        Text size
       </summary>
       <div className="px-3 pb-3">
         <div role="group" aria-label="Text size" className="relative isolate grid auto-rows-fr">
@@ -51,3 +51,4 @@ export function QuickTextSize() {
     </details>
   );
 }
+
