@@ -71,7 +71,6 @@ function LoginScreen() {
         <div className="grid gap-2">
           <Link to="/emergency" className="flex min-h-12 items-center justify-center rounded-2xl border-2 border-emergency px-4 py-3 text-center font-extrabold text-foreground">Emergency help</Link>
         </div>
-        <QuickTextSize />
         <SocialSignIn disabled={loading || resetting} onError={(message) => { setError(message); setNotice(""); }} />
         {error && <p role="alert" className="mt-3 rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{error}</p>}
         <div className="my-1 flex items-center gap-3 text-muted-foreground"><div className="h-px flex-1 bg-border" /><span className="text-base font-bold">Or use email</span><div className="h-px flex-1 bg-border" /></div>
@@ -83,6 +82,7 @@ function LoginScreen() {
           <button type="button" onClick={() => void handleForgotPassword()} disabled={resetting || loading} className="min-h-12 py-2 text-base font-bold text-primary disabled:opacity-50">{resetting ? "Sending…" : "Forgot password?"}</button>
         </form>
         <div className="pt-1 text-center"><p className="text-base font-semibold text-muted-foreground">New to Old Touch?</p><Link to="/signup" className="mt-2 block min-h-12 rounded-2xl border-2 border-primary px-3 py-3 text-base font-extrabold text-primary">Create account</Link></div>
+        <QuickTextSize />
       </main>
     </AppShell>
   );

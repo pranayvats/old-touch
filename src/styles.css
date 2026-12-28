@@ -48,11 +48,24 @@
 
 @layer base {
   * { border-color: var(--color-border); }
-  html { font-size: 18px; color-scheme: light; background: var(--color-background); }
+  html {
+    font-size: 16px;
+    --app-text-scale: 1;
+    --text-xs: calc(13px * var(--app-text-scale));
+    --text-sm: calc(15px * var(--app-text-scale));
+    --text-base: calc(18px * var(--app-text-scale));
+    --text-lg: calc(20px * var(--app-text-scale));
+    --text-xl: calc(22px * var(--app-text-scale));
+    --text-2xl: calc(25px * var(--app-text-scale));
+    --text-3xl: calc(28px * var(--app-text-scale));
+    --text-4xl: calc(32px * var(--app-text-scale));
+    color-scheme: light;
+    background: var(--color-background);
+  }
   html.dark { color-scheme: dark; }
-  html[data-text-size="large"] { font-size: 20px; }
-  html[data-text-size="xlarge"] { font-size: 22px; }
-  body { background-color: var(--color-background); color: var(--color-foreground); font-family: var(--font-sans); }
+  html[data-text-size="large"] { --app-text-scale: 1.12; }
+  html[data-text-size="xlarge"] { --app-text-scale: 1.24; }
+  body { background-color: var(--color-background); color: var(--color-foreground); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.45; }
   button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
   input::placeholder, textarea::placeholder { color: var(--color-muted-foreground); opacity: 0.85; }
   :focus-visible { outline: 3px solid var(--color-ring); outline-offset: 3px; }
@@ -62,5 +75,27 @@
 }
 
 @utility app-shell {
-  margin-inline: auto; width: 100%; max-width: 28rem; min-height: 100dvh; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); background-color: var(--color-background); display: flex; flex-direction: column;
+  margin-inline: auto; width: 100%; max-width: 32rem; min-height: 100dvh; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); background-color: var(--color-background); display: flex; flex-direction: column;
+}
+
+
+/* Keep geometry stable when the reader changes text size. Allow labels to wrap
+   at extreme narrow widths rather than truncating or shrinking readable text. */
+@layer base {
+  button, a, input, textarea, select { min-width: 0; }
+  p, h1, h2, h3 { overflow-wrap: break-word; }
+}
+@keyframes old-touch-loading {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(300%); }
+}
+.old-touch-loading-bar {
+  width: 35%;
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--color-primary);
+  animation: old-touch-loading 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .old-touch-loading-bar { animation: none; width: 55%; margin-inline: auto; }
 }

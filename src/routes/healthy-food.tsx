@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MapPin, Phone, RefreshCw, Leaf } from "lucide-react";
+import { MapPin, Phone, RefreshCw, Leaf, LoaderCircle } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
@@ -41,8 +41,8 @@ function HealthyFoodScreen() {
   const locationRequest = useRef(0);
   const [center, setCenter] = useState<Coordinates>();
   const [places, setPlaces] = useState<FoodPlace[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [status, setStatus] = useState("Finding your location…");
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [vegOnly, setVegOnly] = useState(false);
 
@@ -64,7 +64,6 @@ function HealthyFoodScreen() {
     }
   }, []);
 
-  useEffect(() => { void locate(); }, [locate]);
 
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -91,31 +90,32 @@ function HealthyFoodScreen() {
 
   return (
     <AppShell>
-      <PageHeader title="Healthy Food" subtitle="Real restaurants near you" />
-      <main className="flex flex-col gap-4 p-5">
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={() => setVegOnly((value) => !value)}
-            aria-pressed={vegOnly}
-            className={`flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl border-2 px-4 text-lg font-extrabold ${
-              vegOnly ? "border-primary bg-primary/10 text-primary" : "border-border bg-card"
-            }`}
-          >
-            <Leaf className="h-6 w-6" aria-hidden="true" /> Vegetarian
-          </button>
+      <PageHeader title="Healthy Food"  />
+      <main className="flex flex-col gap-3 p-4">
+        <div className="grid gap-2">
           <button
             type="button"
             onClick={() => center ? setRetry((count) => count + 1) : void locate()}
             disabled={loading}
-            className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-lg font-extrabold text-primary-foreground disabled:opacity-50"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 text-base font-extrabold text-primary-foreground disabled:opacity-50"
           >
-            <RefreshCw className="h-6 w-6" aria-hidden="true" /> Try again
+            {center ? <RefreshCw className="h-5 w-5 shrink-0" aria-hidden="true" /> : <MapPin className="h-5 w-5 shrink-0" aria-hidden="true" />} {loading ? "Please wait…" : center ? "Refresh results" : "Use my location"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setVegOnly((value) => !value)}
+            aria-pressed={vegOnly}
+            className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 px-3 py-2 text-base font-extrabold ${
+              vegOnly ? "border-primary bg-primary/10 text-primary" : "border-border bg-card"
+            }`}
+          >
+            <Leaf className="h-5 w-5 shrink-0" aria-hidden="true" /> Vegetarian only
           </button>
         </div>
 
         <SearchArea onSelect={(point) => {
           locationRequest.current += 1;
+          setError("");
           setCenter(point);
         }} />
 
@@ -125,18 +125,19 @@ function HealthyFoodScreen() {
 
         {loading && (
           <Card>
-            <p className="text-lg font-bold">{status}</p>
+            <p role="status" className="flex items-center gap-2 text-base font-bold"><LoaderCircle className="size-5 shrink-0 motion-safe:animate-spin" aria-hidden="true" />{status}</p>
           </Card>
         )}
 
         {!loading && error && (
-          <div className="rounded-3xl border-2 border-destructive bg-destructive/10 p-5">
-            <p className="text-lg font-bold text-destructive">{error}</p>
-            <a href={mapplsNearbyLink(vegOnly ? "vegetarian restaurant" : "FODRES", center)} target="_blank" rel="noopener noreferrer" className="mt-3 block min-h-12 rounded-xl border-2 p-3 text-center font-bold">Search restaurants in Mappls</a>
+          <div className="rounded-2xl border border-border bg-card p-3">
+            <p role="alert" className="text-base font-semibold text-foreground">{error}</p>
+            <a href={mapplsNearbyLink(vegOnly ? "vegetarian restaurant" : "FODRES", center)} target="_blank" rel="noopener noreferrer" className="mt-2 block min-h-12 rounded-xl border p-2.5 text-center text-base font-bold">Search restaurants in Mappls</a>
           </div>
         )}
 
-        {!loading && !error && shown.length === 0 && (
+        {!loading && !error && !center && <p className="text-sm text-muted-foreground">Use your location or choose an area to find restaurants.</p>}
+        {!loading && !error && center && shown.length === 0 && (
           <Card>
             <p className="text-lg font-semibold">
               No restaurants are listed near you on Mappls.

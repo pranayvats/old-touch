@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LoaderCircle, MapPin } from "lucide-react";
 import { SearchArea } from "@/components/SearchArea";
 import { MapplsMap } from "@/components/MapplsMap";
 import { MapplsDirections } from "@/components/MapplsDirections";
@@ -42,7 +43,6 @@ export function NearbyPlacesMap() {
     }
   };
 
-  useEffect(() => { void locate(); }, []);
   useEffect(() => {
     if (!center) return;
     let cancelled = false;
@@ -61,8 +61,9 @@ export function NearbyPlacesMap() {
 
   return (
     <div className="space-y-4">
-      <button type="button" onClick={() => void locate()} disabled={locating} className="min-h-12 rounded-xl bg-primary px-4 py-2 font-bold text-primary-foreground disabled:opacity-50">
-        {locating ? "Getting your location…" : center ? "Update location" : "Use my location"}
+      <button type="button" onClick={() => void locate()} disabled={locating} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 font-bold text-primary-foreground disabled:opacity-50">
+        {locating ? <LoaderCircle className="size-5 shrink-0 motion-safe:animate-spin" aria-hidden="true" /> : <MapPin className="size-5 shrink-0" aria-hidden="true" />}
+        {locating ? "Getting location…" : center ? "Update location" : "Use my location"}
       </button>
       <SearchArea onSelect={(point) => {
         locationRequest.current += 1;
@@ -79,10 +80,10 @@ export function NearbyPlacesMap() {
       </div>
       {center && <button type="button" aria-expanded={showMap} onClick={() => setShowMap(!showMap)} className="min-h-12 rounded-xl border-2 px-4 font-bold">{showMap ? "Hide map" : "Show map"}</button>}
       {showMap && center && <MapplsMap center={center} places={markers} />}
-      {(locationError || searchError) && <p role="alert" className="rounded-2xl bg-muted p-4 font-bold">{locationError || searchError}</p>}
+      {(locationError || searchError) && <p role="alert" className="rounded-xl border bg-card p-3 text-base font-semibold">{locationError || searchError}</p>}
       {locationError && !center && <a href="https://mappls.com/" target="_blank" rel="noopener noreferrer" className="block min-h-12 rounded-xl border-2 p-3 text-center font-bold">Open Mappls directly</a>}
       {searchError && <div className="grid gap-2"><button type="button" className="min-h-14 rounded-2xl bg-primary px-4 font-bold text-primary-foreground" onClick={() => setRetry(x => x + 1)}>Try search again</button><a href={mapplsNearbyLink(category, center)} target="_blank" rel="noopener noreferrer" className="min-h-12 rounded-xl border-2 p-3 text-center font-bold">Search this area in Mappls</a></div>}
-      {loading && <p role="status">Finding places near you…</p>}
+      {loading && <p role="status" className="flex items-center gap-2"><LoaderCircle className="size-5 shrink-0 motion-safe:animate-spin" aria-hidden="true" />Finding places near you…</p>}
       {center && !loading && !searchError && !places.length && <p>No matching places found nearby.</p>}
       {places.map((place) => (
         <div key={place.id} className="space-y-3 rounded-2xl border bg-card p-4">

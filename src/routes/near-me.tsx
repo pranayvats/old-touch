@@ -60,8 +60,8 @@ function NearMeScreen() {
 
   return (
     <AppShell>
-      <PageHeader title="Near Me" subtitle="Useful places and events around you" />
-      <main className="flex flex-col gap-5 p-5">
+      <PageHeader title="Near Me" />
+      <main className="flex flex-col gap-4 p-4">
         <NearbyPlacesMap />
 
         <section className="space-y-3" aria-labelledby="community-events-heading">
@@ -113,3 +113,4 @@ function formatEventDate(startsAt: string, endsAt: string | null) {
   const endTime = end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   return `${date} · ${startTime}–${endTime}`;
 }
+

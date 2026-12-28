@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, CalendarPlus, CarTaxiFront, Bell, UserRound, Salad, Users, MapPin, MessageCircle } from "lucide-react";
 import { AppShell, QuickTextSize } from "@/components/AppShell";
 import { BigButton } from "@/components/BigButton";
+import { LoadingScreen } from "@/components/LoadingScreen";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/")({
@@ -27,11 +28,18 @@ function HomeGate() {
       if (!profile?.city) { navigate({ to: "/setup", replace: true }); return; }
       setChecking(false);
     };
-    void check();
-    return () => { active = false; };
+    const timer = window.setTimeout(() => {
+      active = false;
+      setAuthError("Old Touch could not connect. Please try again.");
+      setChecking(false);
+    }, 15000);
+    void check().catch(() => {
+      if (active) { setAuthError("Old Touch could not connect. Please try again."); setChecking(false); }
+    }).finally(() => window.clearTimeout(timer));
+    return () => { active = false; window.clearTimeout(timer); };
   }, [navigate]);
 
-  if (checking) return <AppShell><main className="flex flex-1 items-center justify-center p-6"><p className="text-2xl font-bold">Loading Old Touch…</p></main></AppShell>;
+  if (checking) return <AppShell><LoadingScreen message="Getting your account ready…" emergency /></AppShell>;
   if (authError) return <AppShell><main className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center"><p className="rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{authError}</p><button type="button" onClick={() => window.location.reload()} className="rounded-3xl bg-primary px-6 py-4 text-xl font-extrabold text-primary-foreground">Try Again</button></main></AppShell>;
   return <HomeScreen />;
 }
@@ -39,32 +47,26 @@ function HomeGate() {
 function HomeScreen() {
   return (
     <AppShell>
-      <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-4 pt-6">
-        <div className="flex items-center gap-3"><img src="/old-touch-mark.svg" alt="" width={40} height={40} className="inline-block shrink-0" /><h1 className="text-3xl font-black tracking-tight">Old Touch</h1></div>
-        <Link to="/profile" className="flex min-h-12 items-center gap-2 rounded-xl border bg-card px-3 py-2 font-bold hover:bg-accent">
-          <UserRound className="size-5 shrink-0" aria-hidden="true" /> Settings
+      <header className="flex items-center justify-between gap-2 px-4 pb-3 pt-4">
+        <div className="flex min-w-0 items-center gap-2"><img src="/old-touch-mark.svg" alt="" width={36} height={36} className="shrink-0" /><h1 className="text-xl font-black leading-tight tracking-tight">Old Touch</h1></div>
+        <Link to="/profile" aria-label="Profile and settings" className="flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border bg-card px-2.5 py-2 text-sm font-bold hover:bg-accent">
+          <UserRound className="size-4 shrink-0" aria-hidden="true" /> Settings
         </Link>
       </header>
-      <main className="grid gap-6 px-5 pb-8">
-        <BigButton variant="emergency" icon={AlertTriangle} label="Emergency help" description="Call for help or reach a saved contact" to="/emergency" />
-
-        <QuickTextSize />
-
-        <section aria-labelledby="people-heading" className="grid gap-3">
-          <h2 id="people-heading" className="text-2xl font-black">Stay in touch</h2>
-          <BigButton icon={MessageCircle} label="Friends and messages" description="Chat and share updates" to="/social" />
-          <BigButton icon={Users} label="My community" description="Read local news and event invites" to="/community" />
-          <BigButton icon={CalendarPlus} label="Host an event" description="Plan a get-together" to="/host-event" />
+      <main className="grid min-w-0 gap-3 px-4 pb-5">
+        <BigButton variant="emergency" icon={AlertTriangle} label="Emergency" to="/emergency" />
+        <section aria-label="Stay in touch" className="grid gap-2">
+          <BigButton icon={MessageCircle} label="Friends & chats" to="/social" />
+          <BigButton icon={Users} label="My community" to="/community" />
+          <BigButton icon={CalendarPlus} label="Host an event" to="/host-event" />
           <BigButton icon={Bell} label="Alerts" to="/notifications" />
         </section>
-
-        <section aria-labelledby="places-heading" className="grid gap-3">
-          <h2 id="places-heading" className="text-2xl font-black">Places and travel</h2>
-          <BigButton icon={MapPin} label="Near me" description="Find hospitals, pharmacies and more" to="/near-me" />
-          <BigButton icon={Salad} label="Healthy food" description="Find nearby places to eat" to="/healthy-food" />
-          <BigButton icon={CarTaxiFront} label="Book a cab" description="Open Uber to book a ride" to="/book-a-cab" />
+        <section aria-label="Places and travel" className="grid gap-2 border-t border-border pt-3">
+          <BigButton icon={MapPin} label="Near me" to="/near-me" />
+          <BigButton icon={Salad} label="Healthy food" to="/healthy-food" />
+          <BigButton icon={CarTaxiFront} label="Book a cab" to="/book-a-cab" />
         </section>
-
+        <div className="mt-1"><QuickTextSize /></div>
       </main>
     </AppShell>
   );

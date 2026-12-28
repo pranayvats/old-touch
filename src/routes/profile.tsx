@@ -4,6 +4,7 @@ import { Check, LogOut, UserRound } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
+import { LoadingScreen } from "@/components/LoadingScreen";
 import { FormField } from "@/components/FormField";
 import { supabase } from "@/lib/supabase";
 import { applyTextSize, getDeviceTextSize, getStoredTextSize, saveTextSize, TEXT_SIZE_LABELS, TEXT_SIZES, type TextSize } from "@/lib/text-size";
@@ -78,37 +79,37 @@ function ProfileScreen() {
 
   const signOut = async () => { await supabase.auth.signOut(); localStorage.removeItem("old-touch-logged-in"); localStorage.removeItem("old-touch-setup-complete"); navigate({ to: "/login", replace: true }); };
 
-  if (loading) return <AppShell><main className="flex flex-1 items-center justify-center p-6"><p className="text-2xl font-bold">Loading your profile…</p></main></AppShell>;
+  if (loading) return <AppShell><LoadingScreen message="Getting your profile ready…" /></AppShell>;
 
   return <AppShell>
-    <PageHeader title="Profile & Settings" subtitle="Your details and accessibility" backTo="/" />
-    <main className="flex flex-col gap-4 p-5">
+    <PageHeader title="Profile & Settings" backTo="/" />
+    <main className="flex flex-col gap-3 p-4">
       {error && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{error}</p>}
       {message && <p role="status" className="rounded-2xl bg-primary/10 p-4 text-base font-bold text-primary">{message}</p>}
       <Card>
-        <div className="flex flex-wrap items-center gap-4">
-          {avatarUrl ? <img src={avatarUrl} alt="Your profile photo" className="h-24 w-24 rounded-full object-cover border-2 border-border" /> : <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 text-primary"><UserRound className="h-12 w-12" /></div>}
-          <div><p className="text-xl font-black">Profile photo</p><p className="text-base font-medium text-muted-foreground">Optional.</p><label className="mt-3 inline-flex min-h-12 cursor-pointer items-center rounded-2xl border-2 border-border bg-background px-4 text-base font-bold">Choose photo<input type="file" accept="image/*" className="sr-only" onChange={(event) => choosePhoto(event.target.files?.[0])} /></label></div>
+        <div className="flex flex-wrap items-center gap-3">
+          {avatarUrl ? <img src={avatarUrl} alt="Your profile photo" className="h-16 w-16 shrink-0 rounded-full object-cover border-2 border-border" /> : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><UserRound className="h-8 w-8" /></div>}
+          <div><p className="text-lg font-black">Profile photo</p><p className="text-base font-medium text-muted-foreground">Optional.</p><label className="mt-3 inline-flex min-h-12 cursor-pointer items-center rounded-2xl border-2 border-border bg-background px-4 text-base font-bold">Choose photo<input type="file" accept="image/*" className="sr-only" onChange={(event) => choosePhoto(event.target.files?.[0])} /></label></div>
         </div>
       </Card>
       <Card>
         <div className="space-y-4">
           <FormField label="Full name" value={name} onChange={setName} />
-          <FormField label="Phone number" type="tel" placeholder="e.g. +91 98765 43210" value={phone} onChange={setPhone} />
+          <FormField label="Phone number" type="tel" placeholder="+91 98765 43210" value={phone} onChange={setPhone} />
           <FormField label="Town or city" value={city} onChange={setCity} />
-          <FormField label="Home location" optional placeholder="Neighbourhood, apartment or landmark" value={homeLocation} onChange={setHomeLocation} />
+          <FormField label="Home location" optional placeholder="Area or landmark" value={homeLocation} onChange={setHomeLocation} />
           <p className="text-sm font-medium text-muted-foreground">Your email address is managed by your sign-in provider and cannot be edited here.</p>
         </div>
       </Card>
       <Card>
-        <h2 className="text-xl font-black">Text size</h2>
+        <h2 className="text-lg font-black">Text size</h2>
         <p className="mt-1 text-base font-medium text-muted-foreground">Choose a size that is comfortable to read.</p>
         <div className="mt-4 flex flex-col gap-3">
           {TEXT_SIZES.map((size) => <button key={size} type="button" onClick={() => { setTextSize(size); saveTextSize(size); }} aria-pressed={textSize === size} className={`flex min-h-14 items-center justify-between rounded-2xl border-2 px-4 text-left font-extrabold ${textSize === size ? "border-primary bg-primary/10 text-primary" : "border-border bg-background"}`}><span>{TEXT_SIZE_LABELS[size]}</span>{textSize === size && <Check className="h-6 w-6" aria-hidden="true" />}</button>)}
         </div>
       </Card>
-      <button type="button" onClick={() => void save()} disabled={saving} className="flex min-h-16 w-full items-center justify-center gap-2 rounded-3xl bg-primary px-6 py-5 text-xl font-extrabold text-primary-foreground disabled:opacity-50"><Check className="h-7 w-7" />{saving ? "Saving…" : "Save changes"}</button>
-      <button type="button" onClick={() => void signOut()} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-3xl border-2 border-destructive bg-background px-6 py-4 text-lg font-extrabold text-destructive"><LogOut className="h-6 w-6" />Sign out</button>
+      <button type="button" onClick={() => void save()} disabled={saving} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-3 py-3 text-lg font-extrabold text-primary-foreground disabled:opacity-50"><Check className="h-7 w-7" />{saving ? "Saving…" : "Save changes"}</button>
+      <button type="button" onClick={() => void signOut()} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-destructive bg-background px-3 py-3 text-lg font-extrabold text-destructive"><LogOut className="h-6 w-6" />Sign out</button>
       {profile && <p className="text-center text-sm font-medium text-muted-foreground">You can change these details any time.</p>}
     </main>
   </AppShell>;
