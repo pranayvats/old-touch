@@ -43,7 +43,9 @@ export function SocialSignIn({ disabled = false, onError }: { disabled?: boolean
     }
   }
   return (
-    <div className="grid gap-2" role="group" aria-label="Sign in with another account">
+    <div className="flex flex-col items-center gap-2" role="group" aria-label="Sign in with another account">
+      <p className="text-base font-semibold text-muted-foreground">Continue with</p>
+      <div className="flex items-center justify-center gap-4">
       {providers.map(({ id, label }) => (
         <button
           key={id}
@@ -51,12 +53,15 @@ export function SocialSignIn({ disabled = false, onError }: { disabled?: boolean
           onClick={() => void open(id, label)}
           disabled={disabled || pending !== null}
           aria-busy={pending === id}
-          className={`grid min-h-12 w-full grid-cols-[1.25rem_minmax(0,1fr)] items-center gap-2 rounded-2xl border-2 px-3 py-3 text-base text-left font-bold transition-colors disabled:opacity-60 ${id === "x" ? "border-neutral-700 bg-neutral-950 text-white hover:bg-neutral-800" : "border-border bg-card text-foreground hover:bg-accent"}`}
+          aria-label={`Continue with ${label}`}
+          title={`Continue with ${label}`}
+          className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 ${id === "x" ? "border-neutral-700 bg-neutral-950 text-white hover:bg-neutral-800" : "border-border bg-card text-foreground hover:bg-accent"}`}
         >
           {pending === id ? <span className="size-5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" /> : <ProviderLogo provider={id} />}
-          <span className="min-w-0">{pending === id ? `Opening ${label}…` : `Continue with ${label}`}</span>
+          <span className="sr-only">{pending === id ? `Opening ${label}…` : `Continue with ${label}`}</span>
         </button>
       ))}
+      </div>
     </div>
   );
 }
