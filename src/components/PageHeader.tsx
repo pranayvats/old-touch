@@ -15,17 +15,17 @@ export function PageHeader({ title, backTo = "/", subtitle }: PageHeaderProps) {
     <header className="flex flex-col items-start gap-2 border-b border-border bg-card px-4 py-3">
       <Link
         to={backTo}
-        className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border bg-background px-3 font-bold text-foreground active:bg-accent"
+        className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border bg-background px-3 font-semibold text-foreground active:bg-accent"
       >
         <ArrowLeft className="size-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
         {backTo === "/" ? "Home" : "Back"}
       </Link>
       <div className="min-w-0">
-        <h1 className="break-words text-2xl font-black leading-tight text-foreground">
+        <h1 className="break-words text-2xl font-semibold leading-tight text-foreground">
           {title}
         </h1>
         {subtitle ? (
-          <p className="text-base font-semibold text-muted-foreground">{subtitle}</p>
+          <p className="text-base font-normal text-muted-foreground">{subtitle}</p>
         ) : null}
       </div>
     </header>
