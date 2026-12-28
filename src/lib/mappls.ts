@@ -40,7 +40,7 @@ const getSdk = () => (window as Window & { mappls?: MapplsSdk }).mappls;
 
 export function loadMapplsMap(): Promise<MapplsSdk> {
   const key = getKey();
-  if (!key) return Promise.reject(new Error("Mappls is unavailable on this deployment."));
+  if (!key) return Promise.reject(new Error("Maps are not configured in this app build. Please install an updated version."));
   if (!mapPromise) {
     const params = new URLSearchParams({ v: "3.0", access_token: key });
     mapPromise = (async () => {
@@ -55,7 +55,7 @@ export function loadMapplsMap(): Promise<MapplsSdk> {
 
 export function loadMappls(method: "nearby" | "search"): Promise<MapplsSdk> {
   const key = getKey();
-  if (!key) return Promise.reject(new Error("Mappls is unavailable on this deployment."));
+  if (!key) return Promise.reject(new Error("Maps are not configured in this app build. Please install an updated version."));
   const available = getSdk();
   if (available?.[method]) return Promise.resolve(available);
   if (!sdkPromise) {
