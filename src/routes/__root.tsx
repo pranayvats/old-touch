@@ -67,13 +67,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Old Touch is a simple, friendly app for older adults: emergency help, local community, nearby places, healthy food, and cab booking." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#faf7f0", id: "theme-color-meta" },
+      { name: "theme-color", content: "#F7FAF4", id: "theme-color-meta" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Rubik:wght@400;500;600;700&display=swap" },
       { rel: "icon", href: "/old-touch-mark.svg", type: "image/svg+xml" },
     ],
   }),
@@ -90,7 +90,7 @@ function RootShell({ children }: { children: ReactNode }) {
         <HeadContent />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(() => { const media = window.matchMedia('(prefers-color-scheme: dark)'); const sync = () => { const root = document.documentElement; root.classList.toggle('dark', media.matches); const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', media.matches ? '#17241d' : '#faf7f0'); }; sync(); try { const size = localStorage.getItem('old-touch-text-size'); if (['default','large','xlarge'].includes(size)) document.documentElement.dataset.textSize = size; } catch {} media.addEventListener?.('change', sync); })();`,
+            __html: `(() => { const media = window.matchMedia('(prefers-color-scheme: dark)'); const sync = () => { const root = document.documentElement; root.classList.toggle('dark', media.matches); const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', media.matches ? '#101411' : '#F7FAF4'); }; sync(); try { const size = localStorage.getItem('old-touch-text-size'); if (['default','large','xlarge'].includes(size)) document.documentElement.dataset.textSize = size; } catch {} media.addEventListener?.('change', sync); })();`,
           }}
         />
       </head>
