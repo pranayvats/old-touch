@@ -38,9 +38,9 @@ function SocialProfileScreen() {
       setProfile(p as Profile); setPosts((ps ?? []) as Post[]);
       const accepted = (rels ?? []).filter((r: any) => r.status === "accepted").map((r: any) => r.requester_id === user.id ? r.addressee_id : r.requester_id);
       setFriends(accepted);
-      const relation = (rels ?? []).find((r: any) => r.requester_id === target || r.addressee_id === target);
+      const relation = target === user.id ? undefined : (rels ?? []).find((r: any) => r.requester_id === target || r.addressee_id === target);
       if (relation?.status === "accepted") setStatus("accepted"); else if (relation?.status === "pending") setStatus("pending");
-      if (accepted.length) {
+      if (target !== user.id && accepted.length) {
         const { data: theirRels } = await supabase.from("social_friends").select("requester_id,addressee_id").eq("status", "accepted").or(`requester_id.eq.${target},addressee_id.eq.${target}`);
         const theirFriends = new Set((theirRels ?? []).map((r: any) => r.requester_id === target ? r.addressee_id : r.requester_id));
         const mutualIds = accepted.filter((id) => theirFriends.has(id)).slice(0, 10);
@@ -52,6 +52,8 @@ function SocialProfileScreen() {
 
   const addFriend = async () => {
     if (!profile || !userId) return;
+    if (profile.id === userId) { setError("You cannot add yourself as a friend."); return; }
+    setError("");
     const { error: e } = await supabase.from("social_friends").insert({ requester_id: userId, addressee_id: profile.id });
     if (e) setError(e.code === "23505" ? "A friend request already exists." : e.message); else setStatus("pending");
   };
@@ -64,7 +66,7 @@ function SocialProfileScreen() {
         {profile.avatar_url ? <img src={profile.avatar_url} alt={`${profile.full_name} profile`} className="h-28 w-28 rounded-full border-2 border-border object-cover" /> : <div className="flex h-28 w-28 items-center justify-center rounded-full bg-primary/10 text-4xl font-black text-primary">{profile.full_name.slice(0,1).toUpperCase()}</div>}
         <h1 className="mt-4 text-3xl font-black">{profile.full_name}</h1><p className="mt-1 text-base font-semibold text-muted-foreground">{profile.city || "Old Touch member"}</p>
         <div className="mt-5 grid w-full grid-cols-2 gap-3"><div className="rounded-2xl bg-muted/50 p-4"><p className="text-2xl font-black">{friends.length}</p><p className="font-bold">Friends</p></div><div className="rounded-2xl bg-muted/50 p-4"><p className="text-2xl font-black">{posts.length}</p><p className="font-bold">Posts</p></div></div>
-        <div className="mt-4 flex w-full gap-2">{status === "accepted" ? <Link to="/social-messages" search={{ id: profile.id }} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-4 font-extrabold text-primary-foreground"><MessageCircle className="h-5 w-5" />Message</Link> : status === "pending" ? <div className="flex min-h-14 flex-1 items-center justify-center rounded-2xl border-2 px-4 font-extrabold">Request pending</div> : <button type="button" onClick={() => void addFriend()} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-4 font-extrabold text-primary-foreground"><UserPlus className="h-5 w-5" />Add friend</button>}</div>
+        {profile.id !== userId && <div className="mt-4 flex w-full gap-2">{status === "accepted" ? <Link to="/social-messages" search={{ id: profile.id }} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-4 font-extrabold text-primary-foreground"><MessageCircle className="h-5 w-5" />Message</Link> : status === "pending" ? <div className="flex min-h-14 flex-1 items-center justify-center rounded-2xl border-2 px-4 font-extrabold">Request pending</div> : <button type="button" onClick={() => void addFriend()} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-4 font-extrabold text-primary-foreground"><UserPlus className="h-5 w-5" />Add friend</button>}</div>}
       </div></Card>
       {mutual.length > 0 && <Card><h2 className="text-xl font-black">Mutual friends</h2><p className="mt-1 font-semibold text-muted-foreground">People you both know</p>{mutual.map((m) => <div key={m.id} className="mt-3 flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary/10 font-bold">{m.avatar_url ? <img src={m.avatar_url} alt="" className="h-full w-full object-cover" /> : m.full_name.slice(0,1)}</div><p className="font-bold">{m.full_name}</p></div>)}</Card>}
       <Card><h2 className="text-xl font-black">Posts</h2>{posts.length === 0 ? <p className="mt-3 font-semibold">No posts yet.</p> : posts.map((post) => <div key={post.id} className="border-b py-4 last:border-b-0"><p className="whitespace-pre-wrap text-lg leading-relaxed">{post.content}</p><p className="mt-2 text-sm font-semibold text-muted-foreground">{new Date(post.created_at).toLocaleString()}</p></div>)}</Card>
