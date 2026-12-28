@@ -6,7 +6,7 @@ interface PageHeaderProps {
   /** Where the Back button goes. Defaults to home. */
   backTo?: string;
   /** Optional short helper line shown under the title. */
-  subtitle?: string;
+  subtitle?: string | undefined;
 }
 
 /** Large, obvious header with a big Back button — used on every inner screen. */
@@ -31,3 +31,4 @@ export function PageHeader({ title, backTo = "/", subtitle }: PageHeaderProps) {
     </header>
   );
 }
+

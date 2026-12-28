@@ -39,13 +39,12 @@ export function getCurrentPosition(): Promise<GeolocationPosition> {
 /** Turns any location failure into a sentence an older adult can act on. */
 export function describeLocationError(error: unknown): string {
   if (
-    typeof GeolocationPositionError !== "undefined" &&
-    error instanceof GeolocationPositionError
+    error !== null && typeof error === "object" && "code" in error
   ) {
-    if (error.code === error.PERMISSION_DENIED) {
+    if (error.code === 1) {
       return "Old Touch does not have permission to see your location. Allow location in your phone or browser settings, then press Try again.";
     }
-    if (error.code === error.POSITION_UNAVAILABLE) {
+    if (error.code === 2) {
       return "Your location could not be found. Turn on location (GPS) and press Try again.";
     }
     return "Your device took too long to share its location. Choose an area instead.";
@@ -74,3 +73,4 @@ export function formatDistance(km: number) {
   if (km < 1) return `${Math.round(km * 1000)} m away`;
   return `${km.toFixed(1)} km away`;
 }
+

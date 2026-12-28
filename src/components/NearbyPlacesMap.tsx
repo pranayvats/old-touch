@@ -16,6 +16,8 @@ const noPlaces: MapplsPlace[] = [];
 export function NearbyPlacesMap() {
   const locationRequest = useRef(0);
   const [center, setCenter] = useState<Coordinates>();
+  const [retry, setRetry] = useState(0);
+  const [showMap, setShowMap] = useState(false);
   const [category, setCategory] = useState("HLSHSP");
   const [places, setPlaces] = useState(noPlaces);
   const [locating, setLocating] = useState(false);
@@ -54,7 +56,7 @@ export function NearbyPlacesMap() {
       if (!cancelled) setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [category, center]);
+  }, [category, center, retry]);
 
   return (
     <div className="space-y-4">
@@ -74,8 +76,10 @@ export function NearbyPlacesMap() {
           </button>
         ))}
       </div>
-      <MapplsMap center={center} places={markers} />
+      {center && <button type="button" aria-expanded={showMap} onClick={() => setShowMap(!showMap)} className="min-h-12 rounded-xl border-2 px-4 font-bold">{showMap ? "Hide map" : "Show map"}</button>}
+      {showMap && center && <MapplsMap center={center} places={markers} />}
       {(locationError || searchError) && <p role="alert" className="rounded-2xl bg-muted p-4 font-bold">{locationError || searchError}</p>}
+      {searchError && <div className="grid gap-2"><button type="button" className="min-h-14 rounded-2xl bg-primary px-4 font-bold text-primary-foreground" onClick={() => setRetry(x => x + 1)}>Try search again</button><a href="https://mappls.com/" target="_blank" rel="noopener noreferrer" className="min-h-12 rounded-xl border-2 p-3 text-center font-bold">Open Mappls directly</a></div>}
       {loading && <p role="status">Finding places near you…</p>}
       {center && !loading && !searchError && !places.length && <p>No matching places found nearby.</p>}
       {places.map((place) => (
@@ -88,3 +92,4 @@ export function NearbyPlacesMap() {
     </div>
   );
 }
+

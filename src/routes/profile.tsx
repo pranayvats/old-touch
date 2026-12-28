@@ -39,7 +39,7 @@ function ProfileScreen() {
       const { data, error: profileError } = await supabase.from("profiles").select("full_name,phone,city,home_location,avatar_url,text_size").eq("id", user.id).maybeSingle();
       if (profileError) { setError("Your profile could not be loaded. Please try again."); setLoading(false); return; }
       const next: Profile = {
-        full_name: data?.full_name ?? String(user.user_metadata?.full_name ?? "Old Touch member"),
+        full_name: data?.full_name ?? String(user.user_metadata?.["full_name"] ?? "Old Touch member"),
         phone: data?.phone ?? user.phone ?? null,
         city: data?.city ?? null,
         home_location: data?.home_location ?? null,
@@ -72,6 +72,7 @@ function ProfileScreen() {
       if (value && value.length <= 900_000) { setAvatarUrl(value); setError(""); }
       else setError("That photo is too large. Please choose a smaller image.");
     };
+    reader.onerror = () => setError("This photo could not be read. Please choose it again.");
     reader.readAsDataURL(file);
   };
 
@@ -112,3 +113,4 @@ function ProfileScreen() {
     </main>
   </AppShell>;
 }
+

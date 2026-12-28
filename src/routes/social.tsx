@@ -5,6 +5,7 @@ import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
 import { FormField } from "@/components/FormField";
+import { useAppResume } from "@/hooks/use-app-resume";
 import { supabase } from "@/lib/supabase";
 
 export const Route = createFileRoute("/social")({ component: SocialScreen });
@@ -37,6 +38,8 @@ function SocialScreen() {
   useEffect(() => { void (async () => { const { data: { user } } = await supabase.auth.getUser(); if (!user) { setError("Please log in again."); setLoading(false); return; } setUserId(user.id); await load(user.id); setLoading(false); })(); }, []);
   useEffect(() => { if (!userId) return; const channel = supabase.channel(`social-feed-${userId}`).on("postgres_changes", { event: "*", schema: "public", table: "social_posts" }, () => void load(userId)).on("postgres_changes", { event: "*", schema: "public", table: "social_friends" }, () => void load(userId)).subscribe(); return () => { void supabase.removeChannel(channel); }; }, [userId]);
 
+  useAppResume(() => { if (userId) void load(userId); });
+
   const createPost = async () => { const text = content.trim(); if (!text || posting || !userId) return; setPosting(true); setError(""); const { error: e } = await supabase.from("social_posts").insert({ user_id: userId, content: text }); if (e) setError(e.message); else { setContent(""); await load(userId); } setPosting(false); };
   const toggleLike = async (post: Post) => { setError(""); const { error: e } = post.liked ? await supabase.from("social_likes").delete().eq("post_id", post.id).eq("user_id", userId) : await supabase.from("social_likes").insert({ post_id: post.id, user_id: userId }); if (e) setError(e.message); await load(userId); };
   const addComment = async (postId: string) => { const text = (commentDrafts[postId] ?? "").trim(); if (!text) return; const { error: e } = await supabase.from("social_comments").insert({ post_id: postId, user_id: userId, content: text }); if (e) setError(e.message); else setCommentDrafts((x) => ({ ...x, [postId]: "" })); await load(userId); };
@@ -53,3 +56,4 @@ function SocialScreen() {
     <Card><div className="flex items-center gap-2 text-xl font-black"><UserPlus className="h-6 w-6" />People you may know</div>{people.length === 0 ? <p className="mt-3 font-semibold">No other members yet.</p> : people.map((person) => <div key={person.id} className="flex items-center justify-between gap-3 border-b py-4 last:border-b-0"><a href={`/social-profile?id=${person.id}`} className="min-w-0"><p className="font-black">{person.full_name}</p><p className="text-sm font-semibold text-muted-foreground">{person.city || "Old Touch member"}</p></a>{friends.has(person.id) ? <span className="rounded-2xl border px-4 py-2 font-bold"><UserCheck className="mr-1 inline h-5 w-5" />Friends</span> : <button type="button" onClick={() => void addFriend(person.id)} className="rounded-2xl bg-primary px-4 py-2 font-bold text-primary-foreground"><UserPlus className="mr-1 inline h-5 w-5" />Add</button>}</div>)}</Card>
   </main></AppShell>;
 }
+
