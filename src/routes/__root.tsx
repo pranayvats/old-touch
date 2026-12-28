@@ -7,12 +7,13 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { useNetworkStatus } from "../hooks/use-network-status";
 import { clearDrafts } from "../lib/session-drafts";
 import { supabase } from "../lib/supabase";
+import { listenForNativeOAuth } from "../lib/social-auth";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -104,6 +105,12 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const online = useNetworkStatus();
+  const [oauthError, setOAuthError] = useState("");
+  const router = useRouter();
+  useEffect(() => listenForNativeOAuth(setOAuthError, () => {
+    setOAuthError("");
+    void router.navigate({ to: "/", replace: true });
+  }), [router]);
   useEffect(() => {
     if (import.meta.env.PROD && "serviceWorker" in navigator) {
       void navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -117,6 +124,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {!online && <div role="status" className="bg-muted px-4 py-3 text-center text-lg font-bold">You are offline. Check your internet connection.</div>}
+      {oauthError && <div role="alert" className="bg-destructive/10 px-4 py-3 text-center text-base font-bold text-destructive">{oauthError}<button type="button" onClick={() => setOAuthError("")} className="ml-3 underline">Dismiss</button></div>}
       <Outlet />
     </QueryClientProvider>
   );

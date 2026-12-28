@@ -3,6 +3,7 @@ import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { FormField } from "@/components/FormField";
 import { supabase } from "@/lib/supabase";
+import { startSocialOAuth } from "@/lib/social-auth";
 
 export const Route = createFileRoute("/signup")({ component: SignupScreen });
 
@@ -30,8 +31,13 @@ function SignupScreen() {
   const handleSocialSignup = async (provider: Provider) => {
     if (socialLoading) return;
     setSocialLoading(provider); setError("");
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/login` } });
-    if (oauthError) { setError(oauthError.message); setSocialLoading(""); }
+    try {
+      await startSocialOAuth(provider);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not open sign-in. Please try again.");
+    } finally {
+      setSocialLoading("");
+    }
   };
 
   const handleEmailSignup = async () => {
