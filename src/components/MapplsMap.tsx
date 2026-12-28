@@ -29,7 +29,7 @@ export function MapplsMap({ center = DEFAULT_CENTER, places, onSelect, zoom = 14
         if (cancelled) return;
         places.forEach((position) => { new sdk.Marker({ map, position }); });
       });
-    }).catch((error: Error) => { if (!cancelled) setError("The map cannot be displayed on this device. You can still use the place list or open Mappls."); });
+    }).catch((error: Error) => { if (!cancelled) setError(error.message.startsWith("Maps are not configured") ? error.message : "Could not load the map. You can still use the place list or open Mappls."); });
     return () => { cancelled = true; dispose?.(); };
   }, [center, id, onSelect, places, zoom]);
 
