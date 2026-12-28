@@ -95,21 +95,21 @@ function HealthyFoodScreen() {
         <div className="grid gap-2">
           <button
             type="button"
+            onClick={() => center ? setRetry((count) => count + 1) : void locate()}
+            disabled={loading}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 text-base font-extrabold text-primary-foreground disabled:opacity-50"
+          >
+            {center ? <RefreshCw className="h-5 w-5 shrink-0" aria-hidden="true" /> : <MapPin className="h-5 w-5 shrink-0" aria-hidden="true" />} {loading ? "Please wait…" : center ? "Refresh results" : "Use my location"}
+          </button>
+          <button
+            type="button"
             onClick={() => setVegOnly((value) => !value)}
             aria-pressed={vegOnly}
             className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 px-3 py-2 text-base font-extrabold ${
               vegOnly ? "border-primary bg-primary/10 text-primary" : "border-border bg-card"
             }`}
           >
-            <Leaf className="h-5 w-5 shrink-0" aria-hidden="true" /> Vegetarian
-          </button>
-          <button
-            type="button"
-            onClick={() => center ? setRetry((count) => count + 1) : void locate()}
-            disabled={loading}
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2 text-base font-extrabold text-primary-foreground disabled:opacity-50"
-          >
-            <RefreshCw className="h-5 w-5 shrink-0" aria-hidden="true" /> {loading ? "Please wait…" : center ? "Refresh results" : "Use my location"}
+            <Leaf className="h-5 w-5 shrink-0" aria-hidden="true" /> Vegetarian only
           </button>
         </div>
 
