@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Old Touch</string>
+    <string name="title_activity_main">Old Touch</string>
+    <string name="package_name">in.pranayvats.oldtouch</string>
+    <string name="custom_url_scheme">in.pranayvats.oldtouch</string>
+</resources>
