@@ -14,7 +14,7 @@ interface BigButtonProps {
 }
 
 const base =
-  "flex w-full items-center min-h-16 gap-3 rounded-2xl border px-4 py-3 text-left transition-colors focus-visible:ring-4 focus-visible:ring-ring/30";
+  "grid w-full grid-cols-[2.25rem_minmax(0,1fr)_1rem] items-center min-h-[60px] gap-3 rounded-2xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-4 focus-visible:ring-ring/30";
 const variants = {
   default:
     "border-border bg-card text-card-foreground shadow-sm hover:bg-accent active:bg-accent",
@@ -32,18 +32,18 @@ function Content({
   return (
     <>
       <span
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border ${
           emergency
             ? "border-emergency-foreground/30 bg-emergency-foreground/15 text-emergency-foreground"
             : "border-transparent bg-primary/10 text-primary"
         }`}
       >
-        <Icon className="h-6 w-6" strokeWidth={2.25} aria-hidden="true" />
+        <Icon className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
       </span>
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0">
         <span
           className={`block break-words font-extrabold leading-tight ${
-            emergency ? "text-2xl" : "text-xl"
+            emergency ? "text-xl" : "text-lg"
           }`}
         >
           {label}
@@ -58,7 +58,7 @@ function Content({
           </span>
         ) : null}
       </span>
-      <ChevronRight className="size-5 shrink-0" aria-hidden="true" />
+      <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
     </>
   );
 }
@@ -82,3 +82,4 @@ export function BigButton({
     </button>
   );
 }
+
