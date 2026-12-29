@@ -150,3 +150,62 @@ html::-webkit-scrollbar { display: none; }
   .workspace-content > main.workspace-page { max-width: 80rem; }
 }
 .login-brand { background: #18553B; color: #F8F7F2; }
+
+
+/* Stitch phone taskbar: four equally sized tabs, fixed above the device inset.
+   Reserve the full bar height separately from the scrolling page content. */
+@media (max-width: 767px) {
+  .app-shell--mobile-nav {
+    --mobile-tabbar-height: 72px;
+    padding-bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-tabbar {
+    position: fixed;
+    z-index: 20;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: 32rem;
+    height: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
+    margin-inline: auto;
+    padding: 5px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--border);
+    background: var(--card);
+  }
+  .mobile-tabbar-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .mobile-tab {
+    display: flex;
+    min-height: 48px;
+    height: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 3px 1px;
+    border-radius: 10px;
+    color: var(--muted-foreground);
+    font-size: clamp(14px, calc(3.65vw * var(--app-text-scale)), 17px);
+    line-height: 1.15;
+    font-weight: 600;
+    text-align: center;
+  }
+  .mobile-tab svg { flex-shrink: 0; }
+  .mobile-tab-selected { background: var(--secondary); color: var(--secondary-foreground); }
+  .mobile-tab:not(.mobile-tab-selected):active { background: var(--accent); }
+  .mobile-tab:focus-visible { outline-offset: -2px; }
+  .app-shell--mobile-nav.mobile-keyboard-open { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .mobile-keyboard-open .mobile-tabbar { display: none; }
+  html:has(.app-shell--mobile-nav:not(.mobile-keyboard-open)) {
+    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}
