@@ -209,3 +209,38 @@ html::-webkit-scrollbar { display: none; }
     scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+
+/* Navigation glass sits behind the actual links, never their text or focus ring. */
+.liquid-navigation { isolation: isolate; }
+.liquid-navigation--desktop { position: relative; border-radius: 16px; }
+.liquid-navigation-canvas, .liquid-navigation-capsule {
+  position: absolute; pointer-events: none; inset: 0 auto auto 0;
+}
+.liquid-navigation-canvas { display: none; width: 100%; height: 100%; border-radius: inherit; z-index: 0; }
+.liquid-navigation-capsule {
+  z-index: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--secondary) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 40%, transparent), 0 1px 5px #0000000d;
+}
+.liquid-navigation[data-liquid-ready] .liquid-navigation-canvas { display: block; }
+.liquid-navigation[data-liquid-ready] .liquid-navigation-capsule { visibility: hidden; }
+.liquid-navigation[data-liquid-positioned] [data-liquid-active] { background: transparent; }
+.liquid-navigation [data-liquid-active] { font-weight: 700; color: var(--secondary-foreground); }
+.liquid-navigation a { position: relative; z-index: 1; transition: transform 120ms ease, color 180ms ease; }
+.liquid-navigation a:active { transform: scale(.97); }
+.liquid-navigation a:focus-visible { z-index: 2; }
+.liquid-desktop-link { border-radius: 999px; }
+@media (max-width: 767px) {
+  .mobile-tabbar {
+    background: color-mix(in srgb, var(--card) 86%, transparent);
+    backdrop-filter: blur(18px) saturate(1.6);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  }
+  .mobile-tab { border-radius: 999px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .liquid-navigation a:active { transform: none; }
+}
