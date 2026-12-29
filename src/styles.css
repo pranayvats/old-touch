@@ -100,3 +100,7 @@
 @media (prefers-reduced-motion: reduce) {
   .old-touch-loading-bar { animation: none; width: 55%; margin-inline: auto; }
 }
+
+/* Hide the visible scrollbar while preserving keyboard, touch and wheel scrolling. */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
