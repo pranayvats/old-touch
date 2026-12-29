@@ -13,6 +13,7 @@ import {
   SquarePen,
   UserRound,
 } from "lucide-react";
+import { ExternalMapLink } from "@/components/ExternalMapLink";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { LoadingScreen } from "@/components/LoadingScreen";
@@ -85,14 +86,12 @@ function Media({ message }: { message: Message }) {
     message.longitude !== null
   )
     return (
-      <a
-        className="underline"
-        href={`https://mappls.com/${message.latitude},${message.longitude}`}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Open shared location in Mappls
-      </a>
+      <ExternalMapLink
+        place={{ position: { lat: message.latitude, lng: message.longitude } }}
+        action="search"
+        compact
+        label="View location"
+      />
     );
   if (!message.attachment_path)
     return <p className="whitespace-pre-wrap break-words">{message.content}</p>;

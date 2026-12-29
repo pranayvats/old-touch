@@ -2,19 +2,24 @@ import type { Coordinates } from "./nearby";
 import { readPlaces, providerError, type MapplsPlace } from "./mappls-results";
 export type { MapplsPlace } from "./mappls-results";
 
-type MapInstance = {
+export type MapMarker = { remove?: () => void };
+export type MapInstance = {
   addListener: (
     event: string,
-    callback: (event: { lngLat?: Coordinates }) => void,
+    callback: (event: { lngLat?: Coordinates; latlng?: Coordinates }) => void,
   ) => void;
   remove: () => void;
+  resize?: () => void;
 };
 type MapplsSdk = {
   Map: new (
     id: string,
-    options: { center: Coordinates; zoom: number },
+    options: { center: Coordinates; zoom: number; geolocation?: boolean },
   ) => MapInstance;
-  Marker: new (options: { map: MapInstance; position: Coordinates }) => unknown;
+  Marker: new (options: {
+    map: MapInstance;
+    position: Coordinates;
+  }) => MapMarker;
   nearby: (
     options: {
       keywords: string;
@@ -58,6 +63,20 @@ function getKey() {
 }
 const getSdk = () => (window as Window & { mappls?: MapplsSdk }).mappls;
 
+function waitForMapSdk(): Promise<MapplsSdk> {
+  return new Promise((resolve, reject) => {
+    const started = performance.now();
+    const check = () => {
+      const sdk = getSdk();
+      if (typeof sdk?.Map === "function") resolve(sdk);
+      else if (performance.now() - started >= 6000)
+        reject(new Error("Mappls map SDK is not ready."));
+      else window.setTimeout(check, 100);
+    };
+    check();
+  });
+}
+
 export function loadMapplsMap(): Promise<MapplsSdk> {
   const key = getKey();
   if (!key)
@@ -67,13 +86,15 @@ export function loadMapplsMap(): Promise<MapplsSdk> {
       ),
     );
   if (!mapPromise) {
-    const params = new URLSearchParams({ v: "3.0", access_token: key });
+    const params = new URLSearchParams({
+      v: "3.0",
+      access_token: key,
+      layer: "vector",
+    });
     mapPromise = (async () => {
       if (!getSdk()?.Map)
         await loadScript(`https://sdk.mappls.com/map/sdk/web?${params}`);
-      const sdk = getSdk();
-      if (!sdk?.Map) throw new Error("Mappls map could not load.");
-      return sdk;
+      return waitForMapSdk();
     })().catch((error) => {
       mapPromise = undefined;
       throw error;

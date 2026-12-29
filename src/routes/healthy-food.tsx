@@ -175,7 +175,7 @@ function HealthyFoodScreen() {
               </div>
 
               <div className="mt-4 grid gap-3">
-                <MapplsDirections origin={place.origin} place={place} />
+                <MapplsDirections place={place} />
                 {place.phone && (
                   <a
                     href={`tel:${place.phone.replace(/[^\d+]/g, "")}`}
@@ -196,4 +196,5 @@ function HealthyFoodScreen() {
     </AppShell>
   );
 }
+
 

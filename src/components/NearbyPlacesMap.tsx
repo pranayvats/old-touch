@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LoaderCircle, MapPin } from "lucide-react";
 import { SearchArea } from "@/components/SearchArea";
 import { MapplsMap } from "@/components/MapplsMap";
+import { ExternalMapLink } from "@/components/ExternalMapLink";
 import { MapplsDirections } from "@/components/MapplsDirections";
 import {
   describeLocationError,
@@ -125,6 +126,7 @@ export function NearbyPlacesMap() {
           {showMap ? "Hide map" : "Show map"}
         </button>
       )}
+      {center && <ExternalMapLink center={center} label="View area" />}
       {showMap && center && <MapplsMap center={center} places={markers} />}
       {(locationError || searchError) && (
         <p
@@ -182,7 +184,7 @@ export function NearbyPlacesMap() {
         >
           <h3 className="text-xl font-black">{place.name}</h3>
           {place.address && <p>{place.address}</p>}
-          {center && <MapplsDirections origin={center} place={place} />}
+          {center && <MapplsDirections place={place} />}
         </div>
       ))}
     </div>
