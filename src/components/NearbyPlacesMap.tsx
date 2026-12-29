@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LoaderCircle, MapPin } from "lucide-react";
 import { SearchArea } from "@/components/SearchArea";
 import { MapplsMap } from "@/components/MapplsMap";
@@ -31,10 +31,6 @@ export function NearbyPlacesMap() {
   const [loading, setLoading] = useState(false);
   const [locationError, setLocationError] = useState("");
   const [searchError, setSearchError] = useState("");
-  const markers = useMemo(
-    () => places.flatMap(({ position }) => (position ? [position] : [])),
-    [places],
-  );
 
   const locate = async () => {
     const request = ++locationRequest.current;
@@ -109,7 +105,12 @@ export function NearbyPlacesMap() {
             key={keyword}
             type="button"
             aria-pressed={category === keyword}
-            onClick={() => setCategory(keyword)}
+            onClick={() => {
+              if (category !== keyword) {
+                setPlaces(noPlaces);
+                setCategory(keyword);
+              }
+            }}
             className={`min-h-12 rounded-2xl border px-2 py-3 text-center text-base font-semibold ${category === keyword ? "border-primary bg-primary/10" : "bg-card"}`}
           >
             {label}
@@ -127,7 +128,9 @@ export function NearbyPlacesMap() {
         </button>
       )}
       {center && <ExternalMapLink center={center} label="View area" />}
-      {showMap && center && <MapplsMap center={center} places={markers} />}
+      {showMap && center && (
+        <MapplsMap center={center} results={places} zoom={12} />
+      )}
       {(locationError || searchError) && (
         <p
           role="alert"
@@ -177,12 +180,17 @@ export function NearbyPlacesMap() {
       {center && !loading && !searchError && !places.length && (
         <p>No matching places found nearby.</p>
       )}
-      {places.map((place) => (
+      {places.map((place, index) => (
         <div
           key={place.id}
           className="space-y-3 rounded-2xl border bg-card p-4"
         >
-          <h3 className="text-xl font-black">{place.name}</h3>
+          <h3 className="flex items-baseline gap-2 text-xl font-black">
+            <span className="inline-grid size-7 shrink-0 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+              {index + 1}
+            </span>
+            {place.name}
+          </h3>
           {place.address && <p>{place.address}</p>}
           {center && <MapplsDirections place={place} />}
         </div>
