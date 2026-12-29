@@ -65,10 +65,16 @@ function LoginScreen() {
   };
 
   return (
-    <AppShell>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-2 px-5 py-3 sm:px-8 sm:py-6">
-        <div className="flex flex-col items-center gap-1 text-center"><img src="/old-touch-mark.svg" alt="" width={48} height={48} className="shrink-0" /><div className="min-w-0"><h1 className="text-2xl font-semibold leading-tight">Old Touch</h1><p className="text-sm text-muted-foreground">Stay connected. Stay safe.</p></div></div>
-        <div className="grid gap-2">
+    <AppShell wide>
+      <div className="flex min-h-dvh w-full flex-1 flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <aside className="hidden min-w-0 flex-col justify-between bg-primary p-8 text-primary-foreground md:flex lg:p-14">
+          <div className="flex items-center gap-3 text-xl font-bold"><img src="/old-touch-mark.svg" alt="" width={48} height={48} />Old Touch</div>
+          <div className="max-w-lg py-12"><h1 className="text-4xl font-semibold leading-tight lg:text-5xl">Stay connected.<br />Stay safe.</h1><p className="mt-5 text-lg leading-relaxed">Keep in touch with family and friends, find help nearby and feel more at ease every day.</p></div>
+          <Link to="/emergency" className="flex min-h-12 w-fit items-center justify-center rounded-xl border border-current px-5 py-3 font-semibold">Emergency help</Link>
+        </aside>
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-2 px-5 py-3 sm:px-8 sm:py-6 md:max-w-lg md:px-8 lg:px-12">
+        <div className="flex flex-col items-center gap-1 text-center md:hidden"><img src="/old-touch-mark.svg" alt="" width={48} height={48} className="shrink-0" /><div className="min-w-0"><h1 className="text-2xl font-semibold leading-tight">Old Touch</h1><p className="text-sm text-muted-foreground">Stay connected. Stay safe.</p></div></div>
+        <div className="grid gap-2 md:hidden">
           <Link to="/emergency" className="flex min-h-12 items-center justify-center rounded-xl border border-emergency px-4 py-3 text-center font-semibold text-emergency">Emergency help</Link>
         </div>
         {error && <p role="alert" className="mt-3 rounded-xl bg-destructive/10 p-4 text-base font-semibold text-destructive">{error}</p>}
@@ -85,6 +91,7 @@ function LoginScreen() {
         <div className="pt-1 text-center"><p className="text-base font-semibold text-muted-foreground">New to Old Touch?</p><Link to="/signup" className="mt-2 block min-h-12 rounded-xl border border-primary px-3 py-3 text-base font-semibold text-primary">Create account</Link></div>
         <div className="mt-1"><QuickTextSize /></div>
       </main>
+      </div>
     </AppShell>
   );
 }
