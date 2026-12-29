@@ -59,7 +59,7 @@ function ProfileScreen() {
     setSaving(true); setError(""); setMessage("");
     const { error: updateError } = await supabase.from("profiles").update({ full_name: cleanName, phone: phone.trim() || null, city: city.trim() || null, home_location: homeLocation.trim() || null, avatar_url: avatarUrl, text_size: textSize }).eq("id", userId);
     if (updateError) setError("Your changes could not be saved. Please try again.");
-    else { saveTextSize(textSize); setMessage("Profile saved."); setProfile({ full_name: cleanName, phone: phone.trim() || null, city: city.trim() || null, home_location: homeLocation.trim() || null, avatar_url: avatarUrl, text_size: textSize }); }
+    else { window.dispatchEvent(new Event("old-touch-profile-saved")); saveTextSize(textSize); setMessage("Profile saved."); setProfile({ full_name: cleanName, phone: phone.trim() || null, city: city.trim() || null, home_location: homeLocation.trim() || null, avatar_url: avatarUrl, text_size: textSize }); }
     setSaving(false);
   };
 
@@ -120,4 +120,5 @@ function ProfileScreen() {
     </main>
   </AppShell>;
 }
+
 

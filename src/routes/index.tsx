@@ -41,8 +41,8 @@ function HomeGate() {
     return () => { active = false; window.clearTimeout(timer); };
   }, [navigate]);
 
-  if (checking) return <AppShell wide><LoadingScreen message="Getting your account ready…" emergency /></AppShell>;
-  if (authError) return <AppShell wide><main className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center"><p className="rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{authError}</p><button type="button" onClick={() => window.location.reload()} className="rounded-3xl bg-primary px-6 py-4 text-xl font-extrabold text-primary-foreground">Try Again</button></main></AppShell>;
+  if (checking) return <AppShell><LoadingScreen message="Getting your account ready…" emergency /></AppShell>;
+  if (authError) return <AppShell><main className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center"><p className="rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{authError}</p><button type="button" onClick={() => window.location.reload()} className="rounded-3xl bg-primary px-6 py-4 text-xl font-extrabold text-primary-foreground">Try Again</button></main></AppShell>;
   return <HomeScreen firstName={firstName} />;
 }
 
@@ -82,7 +82,7 @@ function HomeScreen({ firstName }: { firstName: string }) {
         </div>
       </main>
       <div className="md:hidden">
-      <header className="flex items-center justify-between gap-2 px-4 pb-3 pt-4">
+      <header className="flex items-center justify-between gap-2 px-4 py-2">
         <div className="flex min-w-0 items-center gap-2"><img src="/old-touch-mark.svg" alt="" width={36} height={36} className="shrink-0" /><h1 className="text-xl font-semibold leading-tight tracking-tight">Old Touch</h1></div>
         <Link to="/profile" aria-label="Profile and settings" className="flex min-h-12 shrink-0 items-center gap-1.5 rounded-xl border bg-card px-2.5 py-2 text-sm font-bold hover:bg-accent">
           <UserRound className="size-4 shrink-0" aria-hidden="true" /> Settings
@@ -113,3 +113,4 @@ function HomeScreen({ firstName }: { firstName: string }) {
     </AppShell>
   );
 }
+

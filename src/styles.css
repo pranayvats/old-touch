@@ -152,95 +152,79 @@ html::-webkit-scrollbar { display: none; }
 .login-brand { background: #18553B; color: #F8F7F2; }
 
 
-/* Stitch phone taskbar: four equally sized tabs, fixed above the device inset.
-   Reserve the full bar height separately from the scrolling page content. */
-@media (max-width: 767px) {
-  .app-shell--mobile-nav {
-    --mobile-tabbar-height: 72px;
-    padding-bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
-  }
-  .mobile-tabbar {
-    position: fixed;
-    z-index: 20;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-width: 32rem;
-    height: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
-    margin-inline: auto;
-    padding: 5px 8px calc(8px + env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--border);
-    background: var(--card);
-  }
-  .mobile-tabbar-list {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 4px;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .mobile-tab {
-    display: flex;
-    min-height: 48px;
-    height: 100%;
-    min-width: 0;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 3px;
-    padding: 3px 1px;
-    border-radius: 10px;
-    color: var(--muted-foreground);
-    font-size: clamp(14px, calc(3.65vw * var(--app-text-scale)), 17px);
-    line-height: 1.15;
-    font-weight: 600;
-    text-align: center;
-  }
-  .mobile-tab svg { flex-shrink: 0; }
-  .mobile-tab-selected { background: var(--secondary); color: var(--secondary-foreground); }
-  .mobile-tab:not(.mobile-tab-selected):active { background: var(--accent); }
-  .mobile-tab:focus-visible { outline-offset: -2px; }
-  .app-shell--mobile-nav.mobile-keyboard-open { padding-bottom: env(safe-area-inset-bottom, 0px); }
-  .mobile-keyboard-open .mobile-tabbar { display: none; }
-  html:has(.app-shell--mobile-nav:not(.mobile-keyboard-open)) {
-    scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
-  }
-}
 
+/* Root-owned Stitch-inspired mobile taskbar. It stays in place across routes,
+   including loading states. Reserve the whole bar plus the device safe area. */
+.text-size-summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.text-size-summary::-webkit-details-marker { display: none; }
+.text-size-summary::after { content: "⌄"; font-size: 20px; }
+details[open] > .text-size-summary::after { transform: rotate(180deg); }
 
-/* Navigation glass sits behind the actual links, never their text or focus ring. */
 .liquid-navigation { isolation: isolate; }
-.liquid-navigation--desktop { position: relative; border-radius: 16px; }
 .liquid-navigation-canvas, .liquid-navigation-capsule {
   position: absolute; pointer-events: none; inset: 0 auto auto 0;
 }
-.liquid-navigation-canvas { display: none; width: 100%; height: 100%; border-radius: inherit; z-index: 0; }
+.liquid-navigation-canvas { display: none; width: 100%; height: 100%; z-index: 0; }
 .liquid-navigation-capsule {
-  z-index: 0; border-radius: 999px;
-  background: color-mix(in srgb, var(--secondary) 88%, transparent);
-  backdrop-filter: blur(18px) saturate(1.6);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  z-index: 0; border-radius: 999px; background: var(--secondary);
   box-shadow: inset 0 1px 0 color-mix(in srgb, white 40%, transparent), 0 1px 5px #0000000d;
 }
 .liquid-navigation[data-liquid-ready] .liquid-navigation-canvas { display: block; }
 .liquid-navigation[data-liquid-ready] .liquid-navigation-capsule { visibility: hidden; }
 .liquid-navigation[data-liquid-positioned] [data-liquid-active] { background: transparent; }
-.liquid-navigation [data-liquid-active] { font-weight: 700; color: var(--secondary-foreground); }
+.liquid-navigation [data-liquid-active] { color: var(--secondary-foreground); }
 .liquid-navigation a { position: relative; z-index: 1; transition: transform 120ms ease, color 180ms ease; }
 .liquid-navigation a:active { transform: scale(.97); }
 .liquid-navigation a:focus-visible { z-index: 2; }
-.liquid-desktop-link { border-radius: 999px; }
+
 @media (max-width: 767px) {
-  .mobile-tabbar {
-    background: color-mix(in srgb, var(--card) 86%, transparent);
-    backdrop-filter: blur(18px) saturate(1.6);
-    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  :root { --mobile-tabbar-height: 76px; }
+  .app-shell--mobile-nav { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body:has(.mobile-tabbar:not(.mobile-tabbar-keyboard)) .app-shell--mobile-nav {
+    padding-bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
   }
-  .mobile-tab { border-radius: 999px; }
+  .mobile-tabbar {
+    position: fixed; z-index: 20; bottom: 0; left: 0; right: 0;
+    width: 100%; height: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px));
+    padding: 6px max(8px, env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left,0px));
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 94%, transparent);
+    backdrop-filter: blur(12px) saturate(1.2);
+    -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  }
+  /* Avoid running a live CSS backdrop blur behind the WebGL surface. */
+  .mobile-tabbar[data-liquid-ready] {
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+  .mobile-tabbar-list {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px;
+    height: 100%; margin: 0; padding: 0; list-style: none;
+  }
+  .mobile-tab {
+    display: flex; align-items: center; justify-content: center;
+    height: 100%; min-height: 48px; min-width: 0; border-radius: 999px;
+    color: var(--muted-foreground);
+  }
+  .mobile-tab svg { flex-shrink: 0; }
+  .mobile-tab-selected { background: var(--secondary); color: var(--secondary-foreground); }
+  .mobile-tab:not(.mobile-tab-selected):active { background: var(--accent); }
+  .mobile-tab:focus-visible { outline-offset: -2px; }
+  .emergency-tab-icon {
+    display: grid; place-items: center; width: min(48px, 100%); aspect-ratio: 1;
+    border-radius: 50%; background: var(--emergency); color: var(--emergency-foreground);
+  }
+  .mobile-tabbar-keyboard { display: none; }
+  html:has(.mobile-tabbar:not(.mobile-tabbar-keyboard)) {
+    scroll-padding-bottom: calc(var(--mobile-tabbar-height) + 4px + env(safe-area-inset-bottom,0px));
+  }
+  body:has(.mobile-tabbar:not(.mobile-tabbar-keyboard)) .page-header-home-link { display: none; }
 }
+@media (min-width: 768px) {
+  body:has(.desktop-navigation-sidebar) .page-header-home-link { display: none; }
+}
+.skeleton-block { background: var(--muted); animation: skeleton-pulse 1.6s ease-in-out infinite alternate; }
+@keyframes skeleton-pulse { from { opacity: .65; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
+  .skeleton-block { animation: none; }
   .liquid-navigation a:active { transform: none; }
 }

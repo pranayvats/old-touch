@@ -47,6 +47,9 @@ export function LiquidNavigation({
       disposed = false,
       initialized = false;
     let lastWidth = 0;
+    let lastHeight = 0;
+    let geometryDirty = true;
+    let measured: GlassRect | null = null;
     let pointer: [number, number] | null = null;
     // Never create a graphics context for the hidden responsive peer.
     let attempted = false;
@@ -71,11 +74,17 @@ export function LiquidNavigation({
     };
     const draw = (now: number) => {
       frame = 0;
-      const w = nav.clientWidth,
-        h = nav.clientHeight;
-      if (disposed || !visible || document.hidden || !w || !h) return;
-      lastWidth = w;
-      const next = measure();
+      if (disposed || !visible || document.hidden) return;
+      if (geometryDirty) {
+        lastWidth = nav.clientWidth;
+        lastHeight = nav.clientHeight;
+        measured = measure();
+        geometryDirty = false;
+      }
+      const w = lastWidth,
+        h = lastHeight;
+      if (!w || !h) return;
+      const next = measured;
       if (!initialized) {
         initialized = true;
         const previous = handoffs[layout];
@@ -141,10 +150,14 @@ export function LiquidNavigation({
       }
       if (from) schedule();
     };
-    const resize = new ResizeObserver(schedule);
+    const invalidate = () => {
+      geometryDirty = true;
+      schedule();
+    };
+    const resize = new ResizeObserver(invalidate);
     resize.observe(nav);
     nav.querySelectorAll("a").forEach((el) => resize.observe(el));
-    const changes = new MutationObserver(schedule);
+    const changes = new MutationObserver(invalidate);
     changes.observe(nav, {
       subtree: true,
       attributes: true,
