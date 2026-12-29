@@ -2,7 +2,11 @@ import type { Coordinates } from "./nearby";
 import { readPlaces, providerError, type MapplsPlace } from "./mappls-results";
 export type { MapplsPlace } from "./mappls-results";
 
-export type MapMarker = { remove?: () => void };
+export type MapMarker = {
+  remove?: () => void;
+  fitbounds?: (options: { padding: number }) => void;
+};
+
 export type MapInstance = {
   addListener: (
     event: string,
@@ -19,7 +23,26 @@ type MapplsSdk = {
   Marker: new (options: {
     map: MapInstance;
     position: Coordinates;
+    html?: string;
+    popupHtml?: string;
+    popupOptions?: boolean;
   }) => MapMarker;
+  pinMarker?: (
+    options: {
+      map: MapInstance;
+      pin: string[];
+      html: string[];
+      popupHtml: string[];
+    },
+    callback: (data: unknown) => void,
+  ) => MapMarker;
+  remove?: (options: { map: MapInstance; layer: MapMarker }) => void;
+  fitBounds?: new (options: {
+    map: MapInstance;
+    cType: number;
+    bounds: [number, number][];
+    options: { padding: number; duration: number };
+  }) => unknown;
   nearby: (
     options: {
       keywords: string;
@@ -37,6 +60,7 @@ type MapplsSdk = {
 
 let mapPromise: Promise<MapplsSdk> | undefined;
 let sdkPromise: Promise<MapplsSdk> | undefined;
+let pinPromise: Promise<MapplsSdk> | undefined;
 
 function loadScript(url: string) {
   return new Promise<void>((resolve, reject) => {
@@ -134,6 +158,32 @@ export function loadMappls(method: "nearby" | "search"): Promise<MapplsSdk> {
     });
   }
   return sdkPromise;
+}
+
+/** The documented marker plugin renders Mappls Pins without inventing coordinates.
+ * Reuse the search plugin if it already exposes pinMarker. */
+export function loadMapplsPinMarkers(): Promise<MapplsSdk> {
+  if (getSdk()?.pinMarker) return Promise.resolve(getSdk()!);
+  if (!pinPromise) {
+    pinPromise = (async () => {
+      await loadMapplsMap();
+      if (sdkPromise) await sdkPromise.catch(() => undefined);
+      if (!getSdk()?.pinMarker) {
+        const key = getKey();
+        if (!key) throw new Error("Mappls is not configured.");
+        const params = new URLSearchParams({ v: "3.0", access_token: key });
+        await loadScript(`https://sdk.mappls.com/map/sdk/plugins?${params}`);
+      }
+      const sdk = getSdk();
+      if (typeof sdk?.pinMarker !== "function")
+        throw new Error("Mappls pin markers are unavailable.");
+      return sdk;
+    })().catch((error) => {
+      pinPromise = undefined;
+      throw error;
+    });
+  }
+  return pinPromise;
 }
 
 function requestPlaces(start: (callback: (result: unknown) => void) => void) {
