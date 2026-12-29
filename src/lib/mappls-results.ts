@@ -37,7 +37,7 @@ function records(response: unknown, depth = 0): unknown[] {
   const status = Number(data["statusCode"] ?? data["responseCode"] ?? data["status"]);
   if (data["error"] || status >= 400 || data["success"] === false || data["status"] === "error") throw providerError(data);
   if (status === 204) return [];
-  for (const field of ["suggestedLocations", "suggested", "results", "data", "result", "response"]) {
+  for (const field of ["suggestedLocations", "suggested", "results", "data", "result", "response", "responseData", "places"]) {
     if (data[field] != null) return records(data[field], depth + 1);
   }
   if (data["placeName"] || data["name"]) return [data];
