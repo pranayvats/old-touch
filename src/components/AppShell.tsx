@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { AlertTriangle, Home, MessageCircle, Users, MapPin, Settings, Bell } from "lucide-react";
+import { Home, MessageCircle, Users, MapPin, Settings, Bell, MessagesSquare, CalendarPlus } from "lucide-react";
 import { applyTextSize, getStoredTextSize, saveTextSize, TEXT_SIZE_LABELS, TEXT_SIZES, type TextSize } from "@/lib/text-size";
 
 /** Responsive app frame with automatic theme and app-wide text sizing. */
@@ -10,7 +10,9 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
   const navigation = [
     { to: "/", label: "Home", icon: Home },
     { to: "/social", label: "Friends & chats", icon: MessageCircle },
+    { to: "/social-messages", label: "Messages", icon: MessagesSquare },
     { to: "/community", label: "Community", icon: Users },
+    { to: "/host-event", label: "Host an event", icon: CalendarPlus },
     { to: "/near-me", label: "Map & nearby", icon: MapPin },
     { to: "/notifications", label: "Alerts", icon: Bell },
     { to: "/profile", label: "Settings", icon: Settings },
@@ -29,7 +31,6 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
       <div className={`app-shell sm:border-x sm:border-border ${wide ? "md:max-w-none md:border-0" : showNavigation ? "md:max-w-none md:border-0 md:flex-row" : "md:max-w-2xl"}`}>
         {showNavigation && <aside className="hidden md:sticky md:top-0 md:flex md:h-dvh w-52 lg:w-64 shrink-0 flex-col gap-3 overflow-y-auto border-r bg-sidebar p-4">
           <Link to="/" className="mb-3 flex items-center gap-3 font-semibold"><img src="/old-touch-mark.svg" alt="" width={40} height={40} />Old Touch</Link>
-          <Link to="/emergency" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emergency px-3 py-3 text-center font-bold text-white"><AlertTriangle className="size-5 shrink-0" aria-hidden="true" />Emergency help</Link>
           <nav aria-label="Main navigation" className="grid gap-1">
             {navigation.map(({ to, label, icon: Icon }) => {
               const active = to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
@@ -38,7 +39,7 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
           </nav>
           <div className="mt-auto"><QuickTextSize /></div>
         </aside>}
-        {showNavigation ? <div className="flex min-w-0 flex-1 flex-col">{children}</div> : children}
+        {showNavigation ? <div className="workspace-content flex min-w-0 flex-1 flex-col">{children}</div> : children}
       </div>
     </div>
   );

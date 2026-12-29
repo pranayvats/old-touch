@@ -10,7 +10,7 @@ export function LoadingScreen({ message, emergency = false }: { message: string;
         <div className="h-2 w-40 overflow-hidden rounded-full bg-primary/15" aria-hidden="true"><div className="old-touch-loading-bar" /></div>
         <p className="text-base text-muted-foreground">{message}</p>
       </div>
-      {emergency && <Link to="/emergency" className="min-h-12 rounded-xl border-2 border-emergency px-4 py-3 text-base font-bold">Emergency help</Link>}
+      {emergency && <Link to="/emergency" className="min-h-12 rounded-xl border-2 border-emergency md:hidden px-4 py-3 text-base font-bold">Emergency help</Link>}
     </main>
   );
 }

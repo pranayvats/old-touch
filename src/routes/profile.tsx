@@ -83,9 +83,11 @@ function ProfileScreen() {
 
   return <AppShell>
     <PageHeader title="Profile & Settings" backTo="/" />
-    <main className="flex flex-col gap-3 p-4">
+    <main className="workspace-page flex flex-col gap-3 p-4">
       {error && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{error}</p>}
       {message && <p role="status" className="rounded-2xl bg-primary/10 p-4 text-base font-bold text-primary">{message}</p>}
+      <div className="workspace-split">
+      <section className="workspace-stack" aria-label="Personal details">
       <Card>
         <div className="flex flex-wrap items-center gap-3">
           {avatarUrl ? <img src={avatarUrl} alt="Your profile photo" className="h-16 w-16 shrink-0 rounded-full object-cover border-2 border-border" /> : <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary"><UserRound className="h-8 w-8" /></div>}
@@ -101,6 +103,8 @@ function ProfileScreen() {
           <p className="text-sm font-medium text-muted-foreground">Your email address is managed by your sign-in provider and cannot be edited here.</p>
         </div>
       </Card>
+      </section>
+      <section className="workspace-stack" aria-label="Accessibility and account">
       <Card>
         <h2 className="text-lg font-black">Text size</h2>
         <p className="mt-1 text-base font-medium text-muted-foreground">Choose a size that is comfortable to read.</p>
@@ -111,6 +115,8 @@ function ProfileScreen() {
       <button type="button" onClick={() => void save()} disabled={saving} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-3 py-3 text-lg font-extrabold text-primary-foreground disabled:opacity-50"><Check className="h-7 w-7" />{saving ? "Saving…" : "Save changes"}</button>
       <button type="button" onClick={() => void signOut()} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-destructive bg-background px-3 py-3 text-lg font-extrabold text-destructive"><LogOut className="h-6 w-6" />Sign out</button>
       {profile && <p className="text-center text-sm font-medium text-muted-foreground">You can change these details any time.</p>}
+      </section>
+      </div>
     </main>
   </AppShell>;
 }

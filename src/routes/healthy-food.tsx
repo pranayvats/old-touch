@@ -91,7 +91,9 @@ function HealthyFoodScreen() {
   return (
     <AppShell>
       <PageHeader title="Healthy Food"  />
-      <main className="flex flex-col gap-3 p-4">
+      <main className="workspace-page workspace-split workspace-split--side gap-3 p-4">
+        <section className="workspace-panel workspace-stack" aria-label="Restaurant search">
+        <h2 className="hidden text-xl font-semibold md:block">Search & filters</h2>
         <div className="grid gap-2">
           <button
             type="button"
@@ -119,6 +121,9 @@ function HealthyFoodScreen() {
           setCenter(point);
         }} />
 
+        </section>
+        <section className="workspace-stack min-w-0" aria-label="Restaurant results">
+        <h2 className="hidden text-xl font-semibold md:block">Restaurants nearby</h2>
         <p aria-live="polite" className="sr-only">
           {loading ? status : error || `${shown.length} restaurants found`}
         </p>
@@ -186,6 +191,7 @@ function HealthyFoodScreen() {
         <p className="text-sm font-medium text-muted-foreground">
           Place information from Mappls.
         </p>
+        </section>
       </main>
     </AppShell>
   );

@@ -47,7 +47,7 @@ function NameEventScreen() {
   return (
     <AppShell>
       <PageHeader title="Name the Event" />
-      <main className="flex flex-1 flex-col gap-6 p-5">
+      <main className="workspace-form flex flex-1 flex-col gap-6 p-5">
         <FormField
           label="What is your event called?"
           placeholder="Meet up at 7 pm on 17th September"

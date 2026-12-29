@@ -59,18 +59,20 @@ function SocialProfileScreen() {
   };
 
   if (loading) return <AppShell><main className="p-5 text-xl font-bold">Loading profile…</main></AppShell>;
-  return <AppShell><PageHeader title="Profile" subtitle={profile?.full_name || "Social profile"} backTo="/social" /><main className="flex flex-col gap-4 p-5">
+  return <AppShell><PageHeader title="Profile" subtitle={profile?.full_name || "Social profile"} backTo="/social" /><main className="workspace-page flex flex-col gap-4 p-5">
     {error && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 font-bold text-destructive">{error}</p>}
-    {profile && <>
-      <Card><div className="flex flex-col items-center text-center">
+    {profile && <div className="workspace-split workspace-split--side">
+      <section className="workspace-stack" aria-label="Member information"><Card><div className="flex flex-col items-center text-center">
         {profile.avatar_url ? <img src={profile.avatar_url} alt={`${profile.full_name} profile`} className="h-28 w-28 rounded-full border-2 border-border object-cover" /> : <div className="flex h-28 w-28 items-center justify-center rounded-full bg-primary/10 text-4xl font-black text-primary">{profile.full_name.slice(0,1).toUpperCase()}</div>}
         <h1 className="mt-4 text-3xl font-black">{profile.full_name}</h1><p className="mt-1 text-base font-semibold text-muted-foreground">{profile.city || "Old Touch member"}</p>
         <div className="mt-5 grid w-full grid-cols-2 gap-3"><div className="rounded-2xl bg-muted/50 p-4"><p className="text-2xl font-black">{friends.length}</p><p className="font-bold">Friends</p></div><div className="rounded-2xl bg-muted/50 p-4"><p className="text-2xl font-black">{posts.length}</p><p className="font-bold">Posts</p></div></div>
         {profile.id !== userId && <div className="mt-4 flex w-full gap-2">{status === "accepted" ? <Link to="/social-messages" search={{ id: profile.id }} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-4 font-extrabold text-primary-foreground"><MessageCircle className="h-5 w-5" />Message</Link> : status === "pending" ? <div className="flex min-h-14 flex-1 items-center justify-center rounded-2xl border-2 px-4 font-extrabold">Request pending</div> : <button type="button" onClick={() => void addFriend()} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-primary px-4 font-extrabold text-primary-foreground"><UserPlus className="h-5 w-5" />Add friend</button>}</div>}
       </div></Card>
       {mutual.length > 0 && <Card><h2 className="text-xl font-black">Mutual friends</h2><p className="mt-1 font-semibold text-muted-foreground">People you both know</p>{mutual.map((m) => <div key={m.id} className="mt-3 flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary/10 font-bold">{m.avatar_url ? <img src={m.avatar_url} alt="" className="h-full w-full object-cover" /> : m.full_name.slice(0,1)}</div><p className="font-bold">{m.full_name}</p></div>)}</Card>}
-      <Card><h2 className="text-xl font-black">Posts</h2>{posts.length === 0 ? <p className="mt-3 font-semibold">No posts yet.</p> : posts.map((post) => <div key={post.id} className="border-b py-4 last:border-b-0"><p className="whitespace-pre-wrap text-lg leading-relaxed">{post.content}</p><p className="mt-2 text-sm font-semibold text-muted-foreground">{new Date(post.created_at).toLocaleString()}</p></div>)}</Card>
+      </section>
+      <section className="workspace-stack" aria-label="Member posts"><Card><h2 className="text-xl font-black">Posts</h2>{posts.length === 0 ? <p className="mt-3 font-semibold">No posts yet.</p> : posts.map((post) => <div key={post.id} className="border-b py-4 last:border-b-0"><p className="whitespace-pre-wrap text-lg leading-relaxed">{post.content}</p><p className="mt-2 text-sm font-semibold text-muted-foreground">{new Date(post.created_at).toLocaleString()}</p></div>)}</Card>
       <Link to="/social" className="flex min-h-14 items-center justify-center gap-2 rounded-2xl border-2 font-extrabold"><ArrowLeft className="h-5 w-5" />Back to Social</Link>
-    </>}
+      </section>
+    </div>}
   </main></AppShell>;
 }

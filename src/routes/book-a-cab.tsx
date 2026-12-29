@@ -36,13 +36,15 @@ function BookCabScreen() {
   return (
     <AppShell>
       <PageHeader title="Book a Cab" subtitle="Choose where you want to go" />
-      <main className="flex flex-1 flex-col gap-5 p-5">
+      <main className="workspace-page workspace-split gap-5 p-5">
+        <section className="workspace-panel workspace-stack" aria-label="Ride destination">
         <FormField label="Destination" placeholder="e.g. Apollo Hospital, Sarita Vihar" value={destination} onChange={setDestination} />
         {error && <p className="rounded-2xl bg-destructive/10 p-4 text-base font-bold text-destructive">{error}</p>}
         <button type="button" onClick={openUber} disabled={!destination.trim()} className="flex w-full items-center justify-center gap-3 rounded-3xl bg-primary px-6 py-5 text-2xl font-extrabold text-primary-foreground disabled:opacity-50">
           <CarTaxiFront className="h-8 w-8" strokeWidth={2.25} /> Open Uber
         </button>
-        <Card><p className="text-base font-medium text-muted-foreground">Old Touch will open Uber with your destination filled in. Final booking and pricing are handled by Uber.</p></Card>
+        </section>
+        <Card><h2 className="mb-2 hidden text-xl font-semibold md:block">How booking works</h2><p className="text-base font-medium text-muted-foreground">Old Touch will open Uber with your destination filled in. Final booking and pricing are handled by Uber.</p></Card>
       </main>
     </AppShell>
   );
