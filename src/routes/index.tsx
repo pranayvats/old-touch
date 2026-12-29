@@ -57,23 +57,27 @@ function HomeScreen({ firstName }: { firstName: string }) {
         <div className="workspace-split workspace-split--equal">
           <section className="workspace-panel workspace-stack" aria-label="Stay in touch">
             <h2 className="text-xl font-semibold">Stay in touch</h2>
-            <Link to="/social-messages" className="flex min-h-32 flex-col justify-between gap-3 rounded-2xl bg-primary p-5 text-primary-foreground hover:opacity-90">
+            <Link to="/social-messages" className="home-feature bg-primary text-primary-foreground hover:opacity-90">
               <MessageCircle className="size-8" aria-hidden="true" />
               <span className="text-xl font-semibold">Open messages</span>
             </Link>
-            <BigButton icon={Users} label="Friends" to="/social" />
-            <BigButton icon={Users} label="My community" to="/community" />
-            <BigButton icon={CalendarPlus} label="Host an event" to="/host-event" />
-            <BigButton icon={Bell} label="Alerts" to="/notifications" />
+            <div className="action-list">
+            <BigButton grouped icon={Users} label="Friends" to="/social" />
+            <BigButton grouped icon={Users} label="My community" to="/community" />
+            <BigButton grouped icon={CalendarPlus} label="Host an event" to="/host-event" />
+            <BigButton grouped icon={Bell} label="Alerts" to="/notifications" />
+            </div>
           </section>
           <section className="workspace-panel workspace-stack" aria-label="Places and travel">
             <h2 className="text-xl font-semibold">Places and travel</h2>
-            <Link to="/near-me" className="flex min-h-32 flex-col justify-between gap-3 rounded-2xl bg-secondary p-5 text-secondary-foreground hover:bg-accent">
+            <Link to="/near-me" className="home-feature bg-secondary text-secondary-foreground hover:bg-accent">
               <MapPin className="size-8" aria-hidden="true" />
               <span className="text-xl font-semibold">Find places nearby</span>
             </Link>
-            <BigButton icon={Salad} label="Healthy food" to="/healthy-food" />
-            <BigButton icon={CarTaxiFront} label="Book a cab" to="/book-a-cab" />
+            <div className="action-list">
+            <BigButton grouped icon={Salad} label="Healthy food" to="/healthy-food" />
+            <BigButton grouped icon={CarTaxiFront} label="Book a cab" to="/book-a-cab" />
+            </div>
           </section>
         </div>
       </main>
@@ -84,20 +88,24 @@ function HomeScreen({ firstName }: { firstName: string }) {
           <UserRound className="size-4 shrink-0" aria-hidden="true" /> Settings
         </Link>
       </header>
-      <main className="grid min-w-0 gap-5 px-4 pb-6 sm:px-6">
+      <main className="grid min-w-0 gap-4 px-4 pb-6 sm:px-6">
         <BigButton variant="emergency" icon={AlertTriangle} label="Emergency" to="/emergency" />
-        <section aria-label="Stay in touch" className="grid gap-2">
+        <section aria-label="Stay in touch" className="home-section">
           <h2 className="text-xl font-semibold">Stay in touch</h2>
-          <BigButton icon={MessageCircle} label="Friends & chats" to="/social" />
-          <BigButton icon={Users} label="My community" to="/community" />
-          <BigButton icon={CalendarPlus} label="Host an event" to="/host-event" />
-          <BigButton icon={Bell} label="Alerts" to="/notifications" />
+          <div className="action-list">
+          <BigButton grouped icon={MessageCircle} label="Friends & chats" to="/social" />
+          <BigButton grouped icon={Users} label="My community" to="/community" />
+          <BigButton grouped icon={CalendarPlus} label="Host an event" to="/host-event" />
+          <BigButton grouped icon={Bell} label="Alerts" to="/notifications" />
+          </div>
         </section>
-        <section aria-label="Places and travel" className="grid gap-2 border-t border-border pt-4">
+        <section aria-label="Places and travel" className="home-section">
           <h2 className="text-xl font-semibold">Places and travel</h2>
-          <BigButton icon={MapPin} label="Near me" to="/near-me" />
-          <BigButton icon={Salad} label="Healthy food" to="/healthy-food" />
-          <BigButton icon={CarTaxiFront} label="Book a cab" to="/book-a-cab" />
+          <div className="action-list">
+          <BigButton grouped icon={MapPin} label="Near me" to="/near-me" />
+          <BigButton grouped icon={Salad} label="Healthy food" to="/healthy-food" />
+          <BigButton grouped icon={CarTaxiFront} label="Book a cab" to="/book-a-cab" />
+          </div>
         </section>
         <div className="mt-1"><QuickTextSize /></div>
       </main>

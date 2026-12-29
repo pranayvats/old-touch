@@ -9,7 +9,7 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
   const showNavigation = !wide && !["/login", "/signup", "/reset-password", "/setup"].includes(pathname);
   const navigation = [
     { to: "/", label: "Home", icon: Home },
-    { to: "/social", label: "Friends & chats", icon: MessageCircle },
+    { to: "/social", label: "Friends", icon: MessageCircle },
     { to: "/social-messages", label: "Messages", icon: MessagesSquare },
     { to: "/community", label: "Community", icon: Users },
     { to: "/host-event", label: "Host an event", icon: CalendarPlus },
@@ -29,12 +29,12 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
   return (
     <div className="min-h-dvh bg-muted/40 text-foreground transition-colors duration-200">
       <div className={`app-shell sm:border-x sm:border-border ${wide ? "md:max-w-none md:border-0" : showNavigation ? "md:max-w-none md:border-0 md:flex-row" : "md:max-w-2xl"}`}>
-        {showNavigation && <aside className="hidden md:sticky md:top-0 md:flex md:h-dvh w-52 lg:w-64 shrink-0 flex-col gap-3 overflow-y-auto border-r bg-sidebar p-4">
-          <Link to="/" className="mb-3 flex items-center gap-3 font-semibold"><img src="/old-touch-mark.svg" alt="" width={40} height={40} />Old Touch</Link>
+        {showNavigation && <aside className="hidden md:sticky md:top-0 md:flex md:h-dvh w-52 lg:w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-sidebar px-3 py-5 lg:px-4">
+          <Link to="/" className="mb-4 ml-2 flex items-center gap-3 text-xl font-semibold"><img src="/old-touch-mark.svg" alt="" width={40} height={40} />Old Touch</Link>
           <nav aria-label="Main navigation" className="grid gap-1">
             {navigation.map(({ to, label, icon: Icon }) => {
-              const active = to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/");
-              return <Link key={to} to={to} aria-current={active ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-xl px-3 py-3 font-semibold ${active ? "bg-secondary text-secondary-foreground" : "hover:bg-accent"}`}><Icon className="size-5 shrink-0" aria-hidden="true" />{label}</Link>;
+              const active = to === "/" ? pathname === "/" : pathname === to || pathname.startsWith(to + "/") || (to === "/social" && pathname === "/social-profile") || (to === "/near-me" && ["/healthy-food", "/book-a-cab"].includes(pathname));
+              return <Link key={to} to={to} aria-current={active ? "page" : undefined} className={`relative flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 font-semibold ${active ? "bg-secondary text-secondary-foreground before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r before:bg-primary" : "hover:bg-accent"} ${to === "/near-me" || to === "/profile" ? "mt-2" : ""}`}><Icon className="size-5 shrink-0" aria-hidden="true" />{label}</Link>;
             })}
           </nav>
           <div className="mt-auto"><QuickTextSize /></div>
@@ -55,21 +55,16 @@ export function QuickTextSize() {
         Text size
       </summary>
       <div className="px-3 pb-3">
-        <div role="group" aria-label="Text size" className="relative isolate grid auto-rows-fr">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 -z-10 rounded-xl border-2 border-primary/65 bg-primary/20 motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
-            style={{ height: `${100 / TEXT_SIZES.length}%`, transform: `translateY(${TEXT_SIZES.indexOf(size) * 100}%)` }}
-          />
+        <div role="group" aria-label="Text size" className="grid gap-1">
           {TEXT_SIZES.map((option) => (
             <button
               key={option}
               type="button"
               aria-pressed={size === option}
               onClick={() => { saveTextSize(option); setSize(option); }}
-              className={`min-h-12 rounded-xl border-2 border-transparent px-3 py-2 text-left font-semibold ${size === option ? "text-foreground" : "hover:bg-accent"}`}
+              className={`flex min-h-12 items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left font-semibold ${size === option ? "border-primary bg-secondary text-secondary-foreground" : "border-transparent hover:bg-accent"}`}
             >
-              {TEXT_SIZE_LABELS[option]}
+              {TEXT_SIZE_LABELS[option]}{size === option && <span aria-hidden="true">✓</span>}
             </button>
           ))}
         </div>

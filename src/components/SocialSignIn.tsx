@@ -43,9 +43,9 @@ export function SocialSignIn({ disabled = false, onError }: { disabled?: boolean
     }
   }
   return (
-    <div className="flex flex-col items-center gap-2" role="group" aria-label="Sign in with another account">
+    <div className="flex flex-col items-center gap-1" role="group" aria-label="Sign in with another account">
       <p className="text-base font-semibold text-muted-foreground">Continue with</p>
-      <div className="flex items-center justify-center gap-4">
+      <div className="flex items-center justify-center gap-5">
       {providers.map(({ id, label }) => (
         <button
           key={id}
@@ -55,10 +55,12 @@ export function SocialSignIn({ disabled = false, onError }: { disabled?: boolean
           aria-busy={pending === id}
           aria-label={`Continue with ${label}`}
           title={`Continue with ${label}`}
-          className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60 ${id === "x" ? "border-neutral-700 bg-neutral-950 text-white hover:bg-neutral-800" : "border-border bg-card text-foreground hover:bg-accent"}`}
+          className="group flex min-h-12 min-w-16 flex-col items-center justify-center gap-1 rounded-lg px-2 py-1 disabled:opacity-60"
         >
-          {pending === id ? <span className="size-5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" /> : <ProviderLogo provider={id} />}
-          <span className="sr-only">{pending === id ? `Opening ${label}…` : `Continue with ${label}`}</span>
+          <span className={`inline-flex size-12 items-center justify-center rounded-full border transition-colors ${id === "x" ? "border-neutral-700 bg-neutral-950 text-white group-hover:bg-neutral-800" : "border-input bg-card text-foreground group-hover:bg-accent"}`}>
+            {pending === id ? <span className="size-5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" /> : <ProviderLogo provider={id} />}
+          </span>
+          <span className="text-sm font-semibold">{label}</span>
         </button>
       ))}
       </div>
