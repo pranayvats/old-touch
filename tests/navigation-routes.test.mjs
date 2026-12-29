@@ -37,7 +37,13 @@ test("related screens keep their parent tab", () => {
 test("matching is segment-based and auth routes remain outside nav", () => {
   assert.equal(activeMobileTab("/social-messages/"), "/social-messages");
   assert.equal(activeMobileTab("/socialized"), "/");
-  for (const route of ["/login", "/signup/", "/reset-password", "/setup"])
+  for (const route of [
+    "/login",
+    "/signup/",
+    "/reset-password",
+    "/forgot-password",
+    "/setup",
+  ])
     assert.equal(isAuthRoute(route), true);
   assert.equal(isAuthRoute("/emergency"), false);
 });

@@ -19,7 +19,11 @@ export function activeMobileTab(pathname: string) {
 
 export function isAuthRoute(pathname: string) {
   const route = normalize(pathname);
-  return ["/login", "/signup", "/reset-password", "/setup"].some((parent) =>
-    within(route, parent),
-  );
+  return [
+    "/login",
+    "/signup",
+    "/reset-password",
+    "/forgot-password",
+    "/setup",
+  ].some((parent) => within(route, parent));
 }

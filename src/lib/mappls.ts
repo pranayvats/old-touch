@@ -3,14 +3,31 @@ import { readPlaces, providerError, type MapplsPlace } from "./mappls-results";
 export type { MapplsPlace } from "./mappls-results";
 
 type MapInstance = {
-  addListener: (event: string, callback: (event: { lngLat?: Coordinates }) => void) => void;
+  addListener: (
+    event: string,
+    callback: (event: { lngLat?: Coordinates }) => void,
+  ) => void;
   remove: () => void;
 };
 type MapplsSdk = {
-  Map: new (id: string, options: { center: Coordinates; zoom: number }) => MapInstance;
+  Map: new (
+    id: string,
+    options: { center: Coordinates; zoom: number },
+  ) => MapInstance;
   Marker: new (options: { map: MapInstance; position: Coordinates }) => unknown;
-  nearby: (options: { keywords: string; refLocation: [number, number] | string; geolocation: boolean }, callback: (result: unknown) => void) => unknown;
-  search: new (query: string, options: { geolocation: boolean }, callback: (result: unknown) => void) => unknown;
+  nearby: (
+    options: {
+      keywords: string;
+      refLocation: [number, number] | string;
+      geolocation: boolean;
+    },
+    callback: (result: unknown) => void,
+  ) => unknown;
+  search: new (
+    query: string,
+    options: { geolocation: boolean },
+    callback: (result: unknown) => void,
+  ) => unknown;
 };
 
 let mapPromise: Promise<MapplsSdk> | undefined;
@@ -27,7 +44,10 @@ function loadScript(url: string) {
     };
     script.referrerPolicy = "origin";
     script.src = url;
-    script.onload = () => { window.clearTimeout(timeout); resolve(); };
+    script.onload = () => {
+      window.clearTimeout(timeout);
+      resolve();
+    };
     script.onerror = fail;
     document.head.append(script);
   });
@@ -40,26 +60,44 @@ const getSdk = () => (window as Window & { mappls?: MapplsSdk }).mappls;
 
 export function loadMapplsMap(): Promise<MapplsSdk> {
   const key = getKey();
-  if (!key) return Promise.reject(new Error("Maps are not configured in this app build. Please install an updated version."));
+  if (!key)
+    return Promise.reject(
+      new Error(
+        "Maps are not configured in this app build. Please install an updated version.",
+      ),
+    );
   if (!mapPromise) {
     const params = new URLSearchParams({ v: "3.0", access_token: key });
     mapPromise = (async () => {
-      if (!getSdk()?.Map) await loadScript(`https://sdk.mappls.com/map/sdk/web?${params}`);
+      if (!getSdk()?.Map)
+        await loadScript(`https://sdk.mappls.com/map/sdk/web?${params}`);
       const sdk = getSdk();
       if (!sdk?.Map) throw new Error("Mappls map could not load.");
       return sdk;
-    })().catch((error) => { mapPromise = undefined; throw error; });
+    })().catch((error) => {
+      mapPromise = undefined;
+      throw error;
+    });
   }
   return mapPromise;
 }
 
 export function loadMappls(method: "nearby" | "search"): Promise<MapplsSdk> {
   const key = getKey();
-  if (!key) return Promise.reject(new Error("Maps are not configured in this app build. Please install an updated version."));
+  if (!key)
+    return Promise.reject(
+      new Error(
+        "Maps are not configured in this app build. Please install an updated version.",
+      ),
+    );
   const available = getSdk();
   if (available?.[method]) return Promise.resolve(available);
   if (!sdkPromise) {
-    const params = new URLSearchParams({ v: "3.0", access_token: key, libraries: "nearby,search" });
+    const params = new URLSearchParams({
+      v: "3.0",
+      access_token: key,
+      libraries: "nearby,search",
+    });
     sdkPromise = (async () => {
       // Initialize the SDK, not a WebGL map; search does not require a map instance.
       await loadMapplsMap().catch(() => undefined);
@@ -67,20 +105,30 @@ export function loadMappls(method: "nearby" | "search"): Promise<MapplsSdk> {
         await loadScript(`https://sdk.mappls.com/map/sdk/plugins?${params}`);
       }
       const loaded = getSdk();
-      if (!loaded?.nearby && !loaded?.search) throw new Error("Mappls place search could not load.");
+      if (!loaded?.nearby && !loaded?.search)
+        throw new Error("Mappls place search could not load.");
       return loaded;
-    })().finally(() => { sdkPromise = undefined; });
+    })().finally(() => {
+      sdkPromise = undefined;
+    });
   }
   return sdkPromise;
 }
 
 function requestPlaces(start: (callback: (result: unknown) => void) => void) {
   return new Promise<MapplsPlace[]>((resolve, reject) => {
-    const timeout = window.setTimeout(() => reject(new Error("Mappls search timed out. Please try again.")), 14000);
+    const timeout = window.setTimeout(
+      () => reject(new Error("Mappls search timed out. Please try again.")),
+      14000,
+    );
     try {
       start((result) => {
         window.clearTimeout(timeout);
-        try { resolve(readPlaces(result)); } catch (error) { reject(error); }
+        try {
+          resolve(readPlaces(result));
+        } catch (error) {
+          reject(error);
+        }
       });
     } catch (error) {
       window.clearTimeout(timeout);
@@ -91,15 +139,37 @@ function requestPlaces(start: (callback: (result: unknown) => void) => void) {
 
 export async function findMapplsNearby(keywords: string, center: Coordinates) {
   const sdk = await loadMappls("nearby");
-  if (!sdk.nearby) throw new Error("Mappls nearby search is unavailable. Open Mappls directly.");
+  if (!sdk.nearby)
+    throw new Error(
+      "Mappls nearby search is unavailable. Open Mappls directly.",
+    );
+  const categoryNames: Record<string, string> = {
+    HLSHSP: "hospital",
+    HLSCHM: "pharmacy",
+    FODRES: "restaurant",
+  };
+  const query = categoryNames[keywords] ?? keywords;
+  // The standalone plugin supports ordinary search terms; avoid passing a raw
+  // category code as free text. Retain the documented coordinate pair.
   return requestPlaces((callback) => {
-    sdk.nearby({ keywords, refLocation: [center.lat, center.lng], geolocation: false }, callback);
+    sdk.nearby(
+      {
+        keywords: query,
+        refLocation: [center.lat, center.lng],
+        geolocation: false,
+      },
+      callback,
+    );
   });
 }
 
 export async function findMapplsPlaces(query: string) {
   const sdk = await loadMappls("search");
-  if (!sdk.search) throw new Error("Mappls address search is unavailable. Enter the address manually.");
-  return requestPlaces((callback) => { new sdk.search(query, { geolocation: false }, callback); });
+  if (!sdk.search)
+    throw new Error(
+      "Mappls address search is unavailable. Enter the address manually.",
+    );
+  return requestPlaces((callback) => {
+    new sdk.search(query, { geolocation: false }, callback);
+  });
 }
-
