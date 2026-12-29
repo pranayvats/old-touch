@@ -66,24 +66,24 @@ function LoginScreen() {
 
   return (
     <AppShell>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-5 py-8 sm:px-8 sm:py-12">
-        <div className="flex flex-col items-center gap-3 text-center"><img src="/old-touch-mark.svg" alt="" width={48} height={48} className="shrink-0" /><div className="min-w-0"><h1 className="text-2xl font-semibold leading-tight">Old Touch</h1><p className="mt-2 text-base text-muted-foreground">Stay connected. Stay safe.</p></div></div>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-2 px-5 py-3 sm:px-8 sm:py-6">
+        <div className="flex flex-col items-center gap-1 text-center"><img src="/old-touch-mark.svg" alt="" width={48} height={48} className="shrink-0" /><div className="min-w-0"><h1 className="text-2xl font-semibold leading-tight">Old Touch</h1><p className="text-sm text-muted-foreground">Stay connected. Stay safe.</p></div></div>
         <div className="grid gap-2">
           <Link to="/emergency" className="flex min-h-12 items-center justify-center rounded-xl border border-emergency px-4 py-3 text-center font-semibold text-emergency">Emergency help</Link>
         </div>
         {error && <p role="alert" className="mt-3 rounded-xl bg-destructive/10 p-4 text-base font-semibold text-destructive">{error}</p>}
         <h2 className="text-2xl font-semibold">Welcome back</h2>
-        <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); void handleLogin(); }}>
+        <form className="flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); void handleLogin(); }}>
           <FormField label="Email address" placeholder="you@example.com" type="email" autoComplete="email" value={identifier} onChange={setIdentifier} />
           <FormField label="Password" type="password" autoComplete="current-password" placeholder="Enter your password" value={password} onChange={setPassword} />
           {notice && <p role="status" className="rounded-xl bg-primary/10 p-4 text-base font-semibold text-primary">{notice}</p>}
-          <button type="submit" disabled={loading || resetting || !identifier.trim() || !password} className="w-full min-h-14 rounded-xl bg-primary px-3 py-3 text-lg font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{loading ? "Logging in…" : "Sign in"}</button>
-          <button type="button" onClick={() => void handleForgotPassword()} disabled={resetting || loading} className="min-h-12 py-2 text-base font-semibold text-primary disabled:opacity-50">{resetting ? "Sending…" : "Forgot password?"}</button>
+          <button type="submit" disabled={loading || resetting || !identifier.trim() || !password} className="w-full min-h-12 rounded-xl bg-primary px-3 py-2 text-lg font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{loading ? "Logging in…" : "Sign in"}</button>
+          <button type="button" onClick={() => void handleForgotPassword()} disabled={resetting || loading} className="min-h-12 py-1 text-base font-semibold text-primary disabled:opacity-50">{resetting ? "Sending…" : "Forgot password?"}</button>
         </form>
         <div className="flex items-center gap-3 text-muted-foreground"><div className="h-px flex-1 bg-border"/><span className="text-sm">Or</span><div className="h-px flex-1 bg-border"/></div>
         <SocialSignIn disabled={loading || resetting} onError={(message) => { setError(message); setNotice(""); }} />
         <div className="pt-1 text-center"><p className="text-base font-semibold text-muted-foreground">New to Old Touch?</p><Link to="/signup" className="mt-2 block min-h-12 rounded-xl border border-primary px-3 py-3 text-base font-semibold text-primary">Create account</Link></div>
-        <QuickTextSize />
+        <div className="mt-1"><QuickTextSize /></div>
       </main>
     </AppShell>
   );
