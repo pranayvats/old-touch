@@ -118,9 +118,11 @@ function EventDetailsScreen() {
   return (
     <AppShell>
       <PageHeader title="Event Details" backTo="/host-event" />
-      <main className="flex flex-1 flex-col gap-5 p-5">
+      <main className="workspace-page flex flex-1 flex-col gap-5 p-5">
         {draftWarning && <p role="status">This browser cannot keep your draft. Please keep this page open until you finish.</p>}
-        {!savedEventId && <fieldset disabled={saving || !account || Boolean(requestId)} className="min-w-0 space-y-5">
+        {!savedEventId && <fieldset disabled={saving || !account || Boolean(requestId)} className="workspace-split workspace-split--equal min-w-0">
+        <section className="workspace-panel workspace-stack" aria-label="Event details">
+        <h2 className="hidden text-xl font-semibold md:block">Event details</h2>
         <FormField label="Event name" placeholder="Evening walk together" value={eventName} onChange={setEventName} />
         <FormField label="Description" optional placeholder="Tell people what the event is about" multiline value={description} onChange={setDescription} />
         <div className="grid gap-4 min-[540px]:grid-cols-2">
@@ -128,6 +130,9 @@ function EventDetailsScreen() {
           <FormField label="Start time" type="time" value={startTime} onChange={setStartTime} />
         </div>
         <FormField label="End time" optional type="time" value={endTime} onChange={setEndTime} />
+        </section>
+        <section className="workspace-panel workspace-stack" aria-label="Location and guests">
+        <h2 className="hidden text-xl font-semibold md:block">Location & guests</h2>
         <FormField label="Location" placeholder="Community hall, Sector 12" value={location} onChange={(value) => { setLocation(value); setMapLocation(null); }} />
         <MapplsPlacePicker value={mapLocation} onLocationChange={handleMapLocation} />
         <FormField label="Find people to invite" placeholder="Search by name" value={inviteText} onChange={setInviteText} />
@@ -140,10 +145,11 @@ function EventDetailsScreen() {
           {inviteText.trim() && filteredPeople.length === 0 && <p className="rounded-2xl bg-muted p-4 text-base font-semibold text-muted-foreground">No people found in your community.</p>}
         </div>
         {selected.length > 0 && <Card><p className="text-lg font-bold">{selected.length} person{selected.length === 1 ? "" : "s"} selected</p></Card>}
+        </section>
         </fieldset>}
         {error && <p role="alert" className="rounded-2xl bg-destructive/10 p-4 font-bold text-destructive">{error}</p>}
         {message && <p role="status" className="rounded-2xl bg-primary/10 p-5 text-center text-xl font-black">{message}</p>}
-        {!message && <button type="button" onClick={createEvent} disabled={!account || saving || !eventName.trim() || !date || !startTime || !location.trim()} className="mt-2 w-full rounded-3xl bg-primary px-6 py-5 text-2xl font-extrabold text-primary-foreground disabled:opacity-50">{saving ? "Creating…" : requestId ? "Try saving again" : "Create event"}</button>}
+        {!message && <button type="button" onClick={createEvent} disabled={!account || saving || !eventName.trim() || !date || !startTime || !location.trim()} className="mt-2 w-full rounded-3xl bg-primary md:w-fit md:self-end px-6 py-5 text-2xl font-extrabold text-primary-foreground disabled:opacity-50">{saving ? "Creating…" : requestId ? "Try saving again" : "Create event"}</button>}
         {savedEventId && <Link to="/community" className="rounded-3xl border-2 px-6 py-4 text-center text-lg font-bold">Go to My Community</Link>}
       </main>
     </AppShell>

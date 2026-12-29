@@ -61,10 +61,10 @@ function NearMeScreen() {
   return (
     <AppShell>
       <PageHeader title="Near Me" />
-      <main className="flex flex-col gap-4 p-4">
-        <NearbyPlacesMap />
+      <main className="workspace-page workspace-split gap-4 p-4">
+        <section className="workspace-panel workspace-stack" aria-label="Nearby places"><h2 className="hidden text-xl font-semibold md:block">Find places</h2><NearbyPlacesMap /></section>
 
-        <section className="space-y-3" aria-labelledby="community-events-heading">
+        <section className="workspace-panel space-y-3" aria-labelledby="community-events-heading">
           <div>
             <h2 id="community-events-heading" className="flex items-center gap-2 text-2xl font-black">
               <CalendarDays className="h-7 w-7" /> Community events
