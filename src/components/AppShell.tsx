@@ -1,12 +1,90 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { Home, MessageCircle, Users, MapPin, Settings, Bell, MessagesSquare, CalendarPlus } from "lucide-react";
+import { Home, MessageCircle, Users, MapPin, Settings, Bell, MessagesSquare, CalendarPlus, Map as MapIcon } from "lucide-react";
 import { applyTextSize, getStoredTextSize, saveTextSize, TEXT_SIZE_LABELS, TEXT_SIZES, type TextSize } from "@/lib/text-size";
+
+
+// The four destinations and their selected-state grouping come from the
+// mobile Stitch design. Related routes remain under their parent tab.
+const mobileTabs = [
+  { to: "/", label: "Home", icon: Home },
+  { to: "/community", label: "Community", icon: MessagesSquare },
+  { to: "/near-me", label: "Map", icon: MapIcon },
+  { to: "/profile", label: "Settings", icon: Settings },
+] as const;
+
+function activeMobileTab(pathname: string) {
+  const route = pathname.replace(/\/+$/, "") || "/";
+  if (route === "/") return "/";
+  if (["/community", "/social", "/social-messages", "/social-profile", "/notifications"].includes(route) || route.startsWith("/host-event")) return "/community";
+  if (["/near-me", "/healthy-food", "/book-a-cab"].includes(route)) return "/near-me";
+  if (route === "/profile") return "/profile";
+  return null;
+}
+
+function MobileNavigation({ pathname }: { pathname: string }) {
+  const selected = activeMobileTab(pathname);
+  return (
+    <nav aria-label="Primary navigation" className="mobile-tabbar md:hidden">
+      <ul className="mobile-tabbar-list">
+        {mobileTabs.map(({ to, label, icon: Icon }) => (
+          <li key={to} className="min-w-0">
+            <Link to={to} activeOptions={{ exact: true }} aria-current={selected === to ? (pathname === to ? "page" : "location") : undefined} className={`mobile-tab ${selected === to ? "mobile-tab-selected" : ""}`}>
+              <Icon size={22} strokeWidth={selected === to ? 2.5 : 2} aria-hidden="true" />
+              <span>{label}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+// Android can resize the layout viewport; iOS can resize only the visual
+// viewport. Hide the bar while an on-screen keyboard is actually open.
+function useMobileKeyboard(enabled: boolean) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!enabled) { setOpen(false); return; }
+    let width = window.innerWidth;
+    let restingHeight = window.innerHeight;
+    const viewport = window.visualViewport;
+    const check = () => {
+      const input = document.activeElement;
+      const editing = input instanceof HTMLTextAreaElement || (input instanceof HTMLInputElement && !["checkbox", "radio", "button", "submit", "file", "range", "color"].includes(input.type)) || (input instanceof HTMLElement && input.isContentEditable);
+      if (width !== window.innerWidth) {
+        width = window.innerWidth;
+        restingHeight = window.innerHeight;
+      }
+      if (!editing) {
+        // A focus change between fields must not reset the pre-keyboard size.
+        restingHeight = Math.max(restingHeight, window.innerHeight);
+        setOpen(false);
+        return;
+      }
+      const visualLoss = viewport && Math.abs(viewport.scale - 1) < .05 ? window.innerHeight - viewport.height : 0;
+      setOpen(width < 768 && Math.max(restingHeight - window.innerHeight, visualLoss) > 140);
+    };
+    window.addEventListener("resize", check);
+    viewport?.addEventListener("resize", check);
+    document.addEventListener("focusin", check);
+    document.addEventListener("focusout", check);
+    check();
+    return () => {
+      window.removeEventListener("resize", check);
+      viewport?.removeEventListener("resize", check);
+      document.removeEventListener("focusin", check);
+      document.removeEventListener("focusout", check);
+    };
+  }, [enabled]);
+  return open;
+}
 
 /** Responsive app frame with automatic theme and app-wide text sizing. */
 export function AppShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   const pathname = useLocation({ select: location => location.pathname });
   const showNavigation = !wide && !["/login", "/signup", "/reset-password", "/setup"].includes(pathname);
+  const keyboardOpen = useMobileKeyboard(showNavigation);
   const navigation = [
     { to: "/", label: "Home", icon: Home },
     { to: "/social", label: "Friends", icon: MessageCircle },
@@ -28,7 +106,7 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
 
   return (
     <div className="min-h-dvh bg-muted/40 text-foreground transition-colors duration-200">
-      <div className={`app-shell sm:border-x sm:border-border ${wide ? "md:max-w-none md:border-0" : showNavigation ? "md:max-w-none md:border-0 md:flex-row" : "md:max-w-2xl"}`}>
+      <div className={`app-shell sm:border-x sm:border-border ${wide ? "md:max-w-none md:border-0" : showNavigation ? `app-shell--mobile-nav ${keyboardOpen ? "mobile-keyboard-open" : ""} md:max-w-none md:border-0 md:flex-row` : "md:max-w-2xl"}`}>
         {showNavigation && <aside className="hidden md:sticky md:top-0 md:flex md:h-dvh w-52 lg:w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-sidebar px-3 py-5 lg:px-4">
           <Link to="/" className="mb-4 ml-2 flex items-center gap-3 text-xl font-semibold"><img src="/old-touch-mark.svg" alt="" width={40} height={40} />Old Touch</Link>
           <nav aria-label="Main navigation" className="grid gap-1">
@@ -40,6 +118,7 @@ export function AppShell({ children, wide = false }: { children: ReactNode; wide
           <div className="mt-auto"><QuickTextSize /></div>
         </aside>}
         {showNavigation ? <div className="workspace-content flex min-w-0 flex-1 flex-col">{children}</div> : children}
+        {showNavigation && <MobileNavigation pathname={pathname} />}
       </div>
     </div>
   );
