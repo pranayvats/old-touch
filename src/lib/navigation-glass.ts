@@ -152,6 +152,12 @@ export function createNavigationGlass(canvas: HTMLCanvasElement) {
     Dark: gl.getUniformLocation(program, "uDark"),
     Present: gl.getUniformLocation(program, "uPresent"),
   };
+  let palette: {
+    dark: boolean;
+    desktop: boolean;
+    base: [number, number, number];
+    tint: [number, number, number];
+  } | null = null;
   return {
     draw(
       w: number,
@@ -161,19 +167,24 @@ export function createNavigationGlass(canvas: HTMLCanvasElement) {
       desktop: boolean,
     ) {
       if (gl.isContextLost() || w < 1 || h < 1) return false;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const dpr = Math.min(window.devicePixelRatio || 1, desktop ? 1.5 : 1.0);
       const pw = Math.max(1, Math.round(w * dpr)),
         ph = Math.max(1, Math.round(h * dpr));
       if (canvas.width !== pw || canvas.height !== ph) {
         canvas.width = pw;
         canvas.height = ph;
       }
-      const style = getComputedStyle(document.documentElement);
       const dark = document.documentElement.classList.contains("dark");
-      const base = rgb(
-        style.getPropertyValue(desktop ? "--sidebar" : "--card"),
-      );
-      const tint = rgb(style.getPropertyValue("--secondary"));
+      if (!palette || palette.dark !== dark || palette.desktop !== desktop) {
+        const style = getComputedStyle(document.documentElement);
+        palette = {
+          dark,
+          desktop,
+          base: rgb(style.getPropertyValue(desktop ? "--sidebar" : "--card")),
+          tint: rgb(style.getPropertyValue("--secondary")),
+        };
+      }
+      const { base, tint } = palette;
       gl.viewport(0, 0, pw, ph);
       gl.useProgram(program);
       gl.bindVertexArray(vao);
