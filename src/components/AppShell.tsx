@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { applyTextSize, getStoredTextSize, saveTextSize, TEXT_SIZE_LABELS, TEXT_SIZES, type TextSize } from "@/lib/text-size";
 
 /** Phone-width app frame with automatic theme and app-wide text sizing. */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const syncTheme = () => document.documentElement.classList.toggle("dark", media.matches);
@@ -14,7 +14,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-muted/40 text-foreground transition-colors duration-200">
-      <div className="app-shell sm:border-x sm:border-border">{children}</div>
+      <div className={`app-shell sm:border-x sm:border-border ${wide ? "lg:max-w-none lg:border-0" : ""}`}>{children}</div>
     </div>
   );
 }
