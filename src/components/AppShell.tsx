@@ -1,16 +1,15 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { supabase } from "@/lib/supabase";
 import { LiquidNavigation } from "@/components/LiquidNavigation";
 import { Link, useLocation } from "@tanstack/react-router";
 import {
   Home,
-  MessageCircle,
+  PhoneCall,
+  UserRound,
   Users,
   MapPin,
-  Settings,
   Bell,
   MessagesSquare,
-  CalendarPlus,
-  Map as MapIcon,
 } from "lucide-react";
 import {
   applyTextSize,
@@ -21,42 +20,82 @@ import {
   type TextSize,
 } from "@/lib/text-size";
 
-// The four destinations and their selected-state grouping come from the
-// mobile Stitch design. Related routes remain under their parent tab.
+// Keep one root-owned navigation through route changes and loading states.
 const mobileTabs = [
   { to: "/", label: "Home", icon: Home },
-  { to: "/community", label: "Community", icon: MessagesSquare },
-  { to: "/near-me", label: "Map", icon: MapIcon },
-  { to: "/profile", label: "Settings", icon: Settings },
+  { to: "/social", label: "Social", icon: Users },
+  { to: "/emergency", label: "Emergency", icon: PhoneCall },
+  { to: "/social-messages", label: "Messages", icon: MessagesSquare },
+  { to: "/profile", label: "Profile", icon: UserRound },
 ] as const;
 
 function activeMobileTab(pathname: string) {
-  const route = pathname.replace(/\/+$/, "") || "/";
-  if (route === "/") return "/";
+  if (pathname.startsWith("/emergency")) return "/emergency";
+  if (pathname.startsWith("/social-messages")) return "/social-messages";
+  if (pathname === "/profile") return "/profile";
   if (
-    [
-      "/community",
-      "/social",
-      "/social-messages",
-      "/social-profile",
-      "/notifications",
-    ].includes(route) ||
-    route.startsWith("/host-event")
+    pathname.startsWith("/social") ||
+    pathname === "/community" ||
+    pathname.startsWith("/host-event")
   )
-    return "/community";
-  if (["/near-me", "/healthy-food", "/book-a-cab"].includes(route))
-    return "/near-me";
-  if (route === "/profile") return "/profile";
-  return null;
+    return "/social";
+  return "/";
 }
 
-function MobileNavigation({ pathname }: { pathname: string }) {
+export function PersistentMobileNavigation() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const [userId, setUserId] = useState<string | null>(null);
+  const [avatar, setAvatar] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (live) setUserId(session?.user.id ?? null);
+    });
+    return () => {
+      live = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+  useEffect(() => {
+    let live = true;
+    setAvatar(null);
+    if (!userId) return;
+    const refresh = () => {
+      void supabase
+        .from("profiles")
+        .select("avatar_url")
+        .eq("id", userId)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (live) setAvatar(data?.avatar_url ?? null);
+        });
+    };
+    refresh();
+    window.addEventListener("old-touch-profile-saved", refresh);
+    return () => {
+      live = false;
+      window.removeEventListener("old-touch-profile-saved", refresh);
+    };
+  }, [userId]);
+  const show =
+    !!userId &&
+    ![
+      "/login",
+      "/signup",
+      "/reset-password",
+      "/forgot-password",
+      "/setup",
+    ].includes(pathname);
+  const keyboard = useMobileKeyboard(show);
+  if (!show) return null;
   const selected = activeMobileTab(pathname);
   return (
     <LiquidNavigation
       label="Primary navigation"
       layout="mobile"
-      className="mobile-tabbar md:hidden"
+      className={`mobile-tabbar md:hidden ${keyboard ? "mobile-tabbar-keyboard" : ""}`}
     >
       <ul className="mobile-tabbar-list">
         {mobileTabs.map(({ to, label, icon: Icon }) => (
@@ -64,6 +103,7 @@ function MobileNavigation({ pathname }: { pathname: string }) {
             <Link
               to={to}
               activeOptions={{ exact: true }}
+              aria-label={label}
               data-liquid-active={selected === to ? "" : undefined}
               aria-current={
                 selected === to
@@ -72,14 +112,25 @@ function MobileNavigation({ pathname }: { pathname: string }) {
                     : "location"
                   : undefined
               }
-              className={`mobile-tab ${selected === to ? "mobile-tab-selected" : ""}`}
+              className={`mobile-tab ${selected === to ? "mobile-tab-selected" : ""} ${to === "/emergency" ? "mobile-tab-emergency" : ""}`}
             >
-              <Icon
-                size={22}
-                strokeWidth={selected === to ? 2.5 : 2}
-                aria-hidden="true"
-              />
-              <span>{label}</span>
+              {to === "/profile" && avatar ? (
+                <img
+                  src={avatar}
+                  alt=""
+                  className="size-8 rounded-full object-cover"
+                />
+              ) : (
+                <span
+                  className={to === "/emergency" ? "emergency-tab-icon" : ""}
+                >
+                  <Icon
+                    size={26}
+                    strokeWidth={selected === to ? 2.5 : 2}
+                    aria-hidden="true"
+                  />
+                </span>
+              )}
             </Link>
           </li>
         ))}
@@ -160,17 +211,17 @@ export function AppShell({
   const pathname = useLocation({ select: (location) => location.pathname });
   const showNavigation =
     !wide &&
-    !["/login", "/signup", "/reset-password", "/setup"].includes(pathname);
-  const keyboardOpen = useMobileKeyboard(showNavigation);
+    ![
+      "/login",
+      "/signup",
+      "/reset-password",
+      "/forgot-password",
+      "/setup",
+    ].includes(pathname);
   const navigation = [
-    { to: "/", label: "Home", icon: Home },
-    { to: "/social", label: "Friends", icon: MessageCircle },
-    { to: "/social-messages", label: "Messages", icon: MessagesSquare },
-    { to: "/community", label: "Community", icon: Users },
-    { to: "/host-event", label: "Host an event", icon: CalendarPlus },
-    { to: "/near-me", label: "Map & nearby", icon: MapPin },
-    { to: "/notifications", label: "Alerts", icon: Bell },
-    { to: "/profile", label: "Settings", icon: Settings },
+    ...mobileTabs,
+    { to: "/near-me", label: "Nearby places", icon: MapPin },
+    { to: "/notifications", label: "Notifications", icon: Bell },
   ] as const;
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -185,7 +236,7 @@ export function AppShell({
   return (
     <div className="min-h-dvh bg-muted/40 text-foreground transition-colors duration-200">
       <div
-        className={`app-shell sm:border-x sm:border-border ${wide ? "md:max-w-none md:border-0" : showNavigation ? `app-shell--mobile-nav ${keyboardOpen ? "mobile-keyboard-open" : ""} md:max-w-none md:border-0 md:flex-row` : "md:max-w-2xl"}`}
+        className={`app-shell sm:border-x sm:border-border ${wide ? "md:max-w-none md:border-0" : showNavigation ? "app-shell--mobile-nav md:max-w-none md:border-0 md:flex-row" : "md:max-w-2xl"}`}
       >
         {showNavigation && (
           <aside className="hidden md:sticky md:top-0 md:flex md:h-dvh w-52 lg:w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r bg-sidebar px-3 py-5 lg:px-4">
@@ -196,26 +247,20 @@ export function AppShell({
               <img src="/old-touch-mark.svg" alt="" width={40} height={40} />
               Old Touch
             </Link>
-            <LiquidNavigation
-              label="Main navigation"
-              layout="desktop"
-              className="grid gap-1"
-            >
+            <nav aria-label="Main navigation" className="grid gap-1">
               {navigation.map(({ to, label, icon: Icon }) => {
                 const active =
-                  to === "/"
-                    ? pathname === "/"
-                    : pathname === to ||
-                      pathname.startsWith(to + "/") ||
-                      (to === "/social" && pathname === "/social-profile") ||
-                      (to === "/near-me" &&
-                        ["/healthy-food", "/book-a-cab"].includes(pathname));
+                  pathname === to ||
+                  (to === "/social" &&
+                    activeMobileTab(pathname) === "/social") ||
+                  (to === "/emergency" && pathname.startsWith("/emergency")) ||
+                  (to === "/near-me" &&
+                    ["/healthy-food", "/book-a-cab"].includes(pathname));
                 return (
                   <Link
                     key={to}
                     to={to}
                     activeOptions={{ exact: true }}
-                    data-liquid-active={active ? "" : undefined}
                     aria-current={
                       active
                         ? pathname === to
@@ -223,14 +268,14 @@ export function AppShell({
                           : "location"
                         : undefined
                     }
-                    className={`liquid-desktop-link relative flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 font-semibold ${active ? "bg-secondary text-secondary-foreground" : "hover:bg-accent"} ${to === "/near-me" || to === "/profile" ? "mt-2" : ""}`}
+                    className={`flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 font-semibold ${active ? "bg-secondary text-secondary-foreground" : "hover:bg-accent"}`}
                   >
                     <Icon className="size-5 shrink-0" aria-hidden="true" />
                     {label}
                   </Link>
                 );
               })}
-            </LiquidNavigation>
+            </nav>
             <div className="mt-auto">
               <QuickTextSize />
             </div>
@@ -243,7 +288,6 @@ export function AppShell({
         ) : (
           children
         )}
-        {showNavigation && <MobileNavigation pathname={pathname} />}
       </div>
     </div>
   );
@@ -255,7 +299,7 @@ export function QuickTextSize() {
 
   return (
     <details className="rounded-xl border border-border bg-card">
-      <summary className="min-h-12 cursor-pointer px-3 py-3 text-base font-semibold">
+      <summary className="text-size-summary min-h-12 cursor-pointer px-3 py-3 text-base font-semibold">
         Text size
       </summary>
       <div className="px-3 pb-3">

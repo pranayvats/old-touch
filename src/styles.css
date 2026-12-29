@@ -244,3 +244,31 @@ html::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .liquid-navigation a:active { transform: none; }
 }
+
+
+/* Stitch-informed, compact, icon-only navigation. The fixed bar belongs to
+   the root so route loaders never tear the graphics surface down. */
+.text-size-summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.text-size-summary::-webkit-details-marker { display: none; }
+.text-size-summary::after { content: "⌄"; font-size: 20px; }
+details[open] > .text-size-summary::after { transform: rotate(180deg); }
+.auto-grow-textarea { resize: none; field-sizing: content; min-height: 96px; max-height: 320px; overflow-y: auto; }
+:root { --radius: .75rem; }
+@media (max-width: 767px) {
+  .app-shell--mobile-nav { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body:has(.mobile-tabbar:not(.mobile-tabbar-keyboard)) .app-shell--mobile-nav {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-tabbar { --mobile-tabbar-height: 76px; padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); max-width: none; }
+  .mobile-tabbar-list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+  .mobile-tab { min-height: 48px; padding: 0; }
+  .mobile-tabbar-keyboard { display: none; }
+  .emergency-tab-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--emergency); color: var(--emergency-foreground); }
+  html:has(.mobile-tabbar:not(.mobile-tabbar-keyboard)) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom,0px)); }
+}
+.skeleton-block { background: var(--muted); animation: skeleton-pulse 1.6s ease-in-out infinite alternate; }
+@keyframes skeleton-pulse { from { opacity: .65; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skeleton-block { animation: none; } }
+@media (max-width: 767px) {
+  html:has(.mobile-tabbar-keyboard) { scroll-padding-bottom: 0; }
+}

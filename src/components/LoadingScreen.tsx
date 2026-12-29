@@ -1,16 +1,45 @@
 import { Link } from "@tanstack/react-router";
 
-/** Branded, indeterminate startup state, not a fake progress percentage. */
-export function LoadingScreen({ message, emergency = false }: { message: string; emergency?: boolean }) {
+/** Skeleton keeps the shell and navigation mounted while content loads. */
+export function LoadingScreen({
+  message,
+  emergency = false,
+}: {
+  message: string;
+  emergency?: boolean;
+}) {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 py-8 text-center">
-      <div role="status" className="grid w-full max-w-[240px] justify-items-center gap-4" aria-live="polite">
-        <img src="/old-touch-mark.svg" alt="" width={88} height={88} className="rounded-3xl shadow-lg" />
-        <h1 className="text-2xl font-black leading-tight">Old Touch</h1>
-        <div className="h-2 w-40 overflow-hidden rounded-full bg-primary/15" aria-hidden="true"><div className="old-touch-loading-bar" /></div>
-        <p className="text-base text-muted-foreground">{message}</p>
+    <main
+      className="workspace-page grid flex-1 content-start gap-5 p-4"
+      role="status"
+      aria-label={message}
+      aria-busy="true"
+    >
+      <div className="flex items-center gap-3" aria-hidden="true">
+        <div className="skeleton-block size-10 rounded-full" />
+        <div className="skeleton-block h-6 w-40 rounded-lg" />
       </div>
-      {emergency && <Link to="/emergency" className="min-h-12 rounded-xl border-2 border-emergency md:hidden px-4 py-3 text-base font-bold">Emergency help</Link>}
+      <div className="skeleton-block h-8 w-3/5 rounded-xl" aria-hidden="true" />
+      {[1, 2, 3].map((i) => (
+        <div
+          key={i}
+          aria-hidden="true"
+          className="grid gap-3 rounded-2xl border bg-card p-4"
+        >
+          <div className="skeleton-block h-5 w-2/5 rounded" />
+          <div className="skeleton-block h-4 w-full rounded" />
+          <div className="skeleton-block h-4 w-4/5 rounded" />
+        </div>
+      ))}
+      <span className="sr-only">{message}</span>
+      {emergency && (
+        <Link
+          to="/emergency"
+          className="flex min-h-12 items-center justify-center rounded-xl border-2 border-emergency px-4 py-3 font-bold text-destructive"
+        >
+          Emergency help
+        </Link>
+      )}
     </main>
   );
 }

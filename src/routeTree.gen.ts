@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BookACabRouteImport } from './routes/book-a-cab'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as EmergencyRouteImport } from './routes/emergency'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as HealthyFoodRouteImport } from './routes/healthy-food'
 import { Route as HostEventRouteImport } from './routes/host-event'
 import { Route as LoginRouteImport } from './routes/login'
@@ -47,6 +48,11 @@ const CommunityRoute = CommunityRouteImport.update({
 const EmergencyRoute = EmergencyRouteImport.update({
   id: '/emergency',
   path: '/emergency',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const HealthyFoodRoute = HealthyFoodRouteImport.update({
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/book-a-cab': typeof BookACabRoute
   '/community': typeof CommunityRoute
   '/emergency': typeof EmergencyRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/healthy-food': typeof HealthyFoodRoute
   '/host-event': typeof HostEventRouteWithChildren
   '/login': typeof LoginRoute
@@ -151,6 +158,7 @@ export interface FileRoutesByTo {
   '/book-a-cab': typeof BookACabRoute
   '/community': typeof CommunityRoute
   '/emergency': typeof EmergencyRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/healthy-food': typeof HealthyFoodRoute
   '/host-event': typeof HostEventRouteWithChildren
   '/login': typeof LoginRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/book-a-cab': typeof BookACabRoute
   '/community': typeof CommunityRoute
   '/emergency': typeof EmergencyRouteWithChildren
+  '/forgot-password': typeof ForgotPasswordRoute
   '/healthy-food': typeof HealthyFoodRoute
   '/host-event': typeof HostEventRouteWithChildren
   '/login': typeof LoginRoute
@@ -196,6 +205,7 @@ export interface FileRouteTypes {
     | '/book-a-cab'
     | '/community'
     | '/emergency'
+    | '/forgot-password'
     | '/healthy-food'
     | '/host-event'
     | '/login'
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/book-a-cab'
     | '/community'
     | '/emergency'
+    | '/forgot-password'
     | '/healthy-food'
     | '/host-event'
     | '/login'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/book-a-cab'
     | '/community'
     | '/emergency'
+    | '/forgot-password'
     | '/healthy-food'
     | '/host-event'
     | '/login'
@@ -260,6 +272,7 @@ export interface RootRouteChildren {
   BookACabRoute: typeof BookACabRoute
   CommunityRoute: typeof CommunityRoute
   EmergencyRoute: typeof EmergencyRouteWithChildren
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   HealthyFoodRoute: typeof HealthyFoodRoute
   HostEventRoute: typeof HostEventRouteWithChildren
   LoginRoute: typeof LoginRoute
@@ -302,6 +315,13 @@ declare module '@tanstack/react-router' {
       path: '/emergency'
       fullPath: '/emergency'
       preLoaderRoute: typeof EmergencyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/healthy-food': {
@@ -443,6 +463,7 @@ const rootRouteChildren: RootRouteChildren = {
   BookACabRoute: BookACabRoute,
   CommunityRoute: CommunityRoute,
   EmergencyRoute: EmergencyRouteWithChildren,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   HealthyFoodRoute: HealthyFoodRoute,
   HostEventRoute: HostEventRouteWithChildren,
   LoginRoute: LoginRoute,

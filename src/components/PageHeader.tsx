@@ -12,23 +12,28 @@ interface PageHeaderProps {
 /** Large, obvious header with a big Back button — used on every inner screen. */
 export function PageHeader({ title, backTo = "/", subtitle }: PageHeaderProps) {
   return (
-    <header className="flex items-center gap-3 border-b border-border bg-background px-4 py-3 md:gap-4 md:px-7 md:py-5">
+    <header className="flex min-h-14 items-center gap-2 border-b border-border bg-background px-4 py-1.5 md:px-7 md:py-2">
       <Link
         to={backTo}
-        className={`inline-flex min-h-12 shrink-0 items-center gap-2 rounded-lg px-2 font-semibold hover:bg-accent text-foreground active:bg-accent ${backTo === "/" ? "md:hidden" : ""}`}
+        aria-label="Go back"
+        className={`inline-flex min-h-12 shrink-0 items-center gap-2 rounded-xl px-3 font-semibold hover:bg-accent text-foreground active:bg-accent ${backTo === "/" ? "hidden" : ""}`}
       >
-        <ArrowLeft className="size-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-        {backTo === "/" ? "Home" : "Back"}
+        <ArrowLeft
+          className="size-5 shrink-0"
+          strokeWidth={2.5}
+          aria-hidden="true"
+        />
       </Link>
       <div className="min-w-0">
-        <h1 className="break-words text-2xl font-semibold leading-tight text-foreground">
+        <h1 className="break-words text-xl font-semibold leading-tight text-foreground">
           {title}
         </h1>
         {subtitle ? (
-          <p className="text-base font-normal text-muted-foreground">{subtitle}</p>
+          <p className="hidden md:block text-sm font-normal text-muted-foreground">
+            {subtitle}
+          </p>
         ) : null}
       </div>
     </header>
   );
 }
-
