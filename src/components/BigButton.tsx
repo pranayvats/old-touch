@@ -11,10 +11,11 @@ interface BigButtonProps {
   /** Render as a plain button instead of a link. */
   onClick?: () => void;
   variant?: "default" | "emergency";
+  grouped?: boolean;
 }
 
 const base =
-  "grid w-full grid-cols-[2.25rem_minmax(0,1fr)_1rem] items-center min-h-[60px] gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:ring-4 focus-visible:ring-ring/30";
+  "grid w-full grid-cols-[2.25rem_minmax(0,1fr)_1rem] items-center min-h-[52px] gap-3 px-3 py-2 text-left transition-colors focus-visible:ring-4 focus-visible:ring-ring/30";
 const variants = {
   default:
     "border-border bg-card text-card-foreground hover:bg-accent active:bg-accent",
@@ -32,10 +33,10 @@ function Content({
   return (
     <>
       <span
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
           emergency
             ? "border-emergency-foreground/30 bg-emergency-foreground/15 text-emergency-foreground"
-            : "border-transparent bg-primary/10 text-primary"
+            : "border-transparent bg-transparent text-primary"
         }`}
       >
         <Icon className="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
@@ -66,9 +67,10 @@ function Content({
 /** Extra-large, high-contrast tap target used across the whole app. */
 export function BigButton({
   variant = "default",
+  grouped = false,
   ...props
 }: BigButtonProps) {
-  const className = `${base} ${variants[variant]}`;
+  const className = `${base} ${variants[variant]} ${grouped ? "rounded-none" : "rounded-xl border"} ${variant === "emergency" ? "min-h-14" : ""}`;
   if (props.to) {
     return (
       <Link to={props.to} className={className}>
