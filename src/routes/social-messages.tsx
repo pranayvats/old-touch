@@ -12,6 +12,7 @@ import {
   Users,
   SquarePen,
   UserRound,
+  LockKeyhole,
 } from "lucide-react";
 import { ExternalMapLink } from "@/components/ExternalMapLink";
 import { AppShell } from "@/components/AppShell";
@@ -19,6 +20,26 @@ import { PageHeader } from "@/components/PageHeader";
 import { LoadingScreen } from "@/components/LoadingScreen";
 import { Card } from "@/components/Card";
 import { readDraft, writeDraft } from "@/lib/session-drafts";
+import {
+  conversationId,
+  decryptAttachment,
+  encryptAttachment,
+  fingerprint,
+  seal,
+  unseal,
+  type Identity,
+  type Payload,
+  type Kind,
+} from "@/lib/e2ee";
+import {
+  approveDevice,
+  checkedDevices,
+  conversationUsers,
+  loadIdentity,
+  revokeDevice,
+  type CheckedDevice,
+} from "@/lib/chat-encryption";
+import type { GeneralJWE } from "jose";
 import { getCurrentPosition, describeLocationError } from "@/lib/nearby";
 import { supabase } from "@/lib/supabase";
 
@@ -32,7 +53,6 @@ type Chat = {
   group: boolean;
   avatar?: string | null;
 };
-type Kind = "text" | "image" | "gif" | "audio" | "location";
 type Message = {
   id: string;
   sender_id: string;
@@ -42,10 +62,13 @@ type Message = {
   attachment_path: string | null;
   latitude: number | null;
   longitude: number | null;
+  encrypted_payload?: GeneralJWE | null;
+  decrypted?: Payload;
+  locked?: boolean;
 };
 const bucket = "old-touch-chat-media";
 const fields =
-  "id,sender_id,content,created_at,kind,attachment_path,latitude,longitude";
+  "id,sender_id,content,created_at,kind,attachment_path,latitude,longitude,encrypted_payload";
 const types = new Set([
   "image/jpeg",
   "image/png",
@@ -62,7 +85,31 @@ function Media({ message }: { message: Message }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    if (!message.attachment_path) return;
+    let objectUrl = "";
+    setUrl("");
+    setFailed(false);
+    if (!message.attachment_path || message.locked) return;
+    if (message.decrypted?.attachment) {
+      void (async () => {
+        try {
+          const { data, error } = await supabase.storage
+            .from(bucket)
+            .download(message.attachment_path!);
+          if (error || !data) throw error;
+          const blob = await decryptAttachment(data, message.decrypted!);
+          if (live) {
+            objectUrl = URL.createObjectURL(blob);
+            setUrl(objectUrl);
+          }
+        } catch {
+          if (live) setFailed(true);
+        }
+      })();
+      return () => {
+        live = false;
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+      };
+    }
     const refresh = () =>
       void supabase.storage
         .from(bucket)
@@ -79,7 +126,11 @@ function Media({ message }: { message: Message }) {
       live = false;
       clearInterval(timer);
     };
-  }, [message.attachment_path]);
+  }, [message.attachment_path, message.decrypted, message.locked]);
+  if (message.locked)
+    return (
+      <p className="text-sm">Encrypted message unavailable on this device.</p>
+    );
   if (
     message.kind === "location" &&
     message.latitude !== null &&
@@ -112,6 +163,12 @@ function Media({ message }: { message: Message }) {
 function SocialMessagesScreen() {
   const [uid, setUid] = useState("");
   const [name, setName] = useState("Messages");
+  const [identity, setIdentity] = useState<Identity | null>(null);
+  const [devices, setDevices] = useState<CheckedDevice[]>([]);
+  const [devicePanel, setDevicePanel] = useState(false);
+  const [keyError, setKeyError] = useState("");
+  const [trustEpoch, setTrustEpoch] = useState(0);
+  const [missingUsers, setMissingUsers] = useState(false);
   const [friends, setFriends] = useState<Person[]>([]);
   const [groups, setGroups] = useState<Chat[]>([]);
   const [chat, setChat] = useState<Chat | null>(null);
@@ -137,6 +194,9 @@ function SocialMessagesScreen() {
   const bottom = useRef<HTMLDivElement>(null);
   const scrollOnNew = useRef(true);
   const current = useRef("");
+  const decoded = useRef(
+    new Map<string, { wire: string; trust: string; message: Message }>(),
+  );
   const recordTimer = useRef<number | undefined>(undefined);
   const active = useRef(true);
   useEffect(() => {
@@ -168,6 +228,15 @@ function SocialMessagesScreen() {
         if (!user) throw new Error("Please sign in again.");
         if (!live) return;
         setUid(user.id);
+        try {
+          const device = await loadIdentity(user.id);
+          if (live) setIdentity(device);
+        } catch {
+          if (live)
+            setKeyError(
+              "Private messaging is not available on this device. Reopen chats to try again.",
+            );
+        }
         const [me, rels] = await Promise.all([
           supabase
             .from("profiles")
@@ -249,6 +318,7 @@ function SocialMessagesScreen() {
   const openChat = (next: Chat, user = uid) => {
     if (busy || recording) return;
     current.current = next.id;
+    decoded.current.clear();
     setChat(next);
     setMessages([]);
     setChatLoading(true);
@@ -256,7 +326,12 @@ function SocialMessagesScreen() {
     setCompose(false);
     setError("");
     scrollOnNew.current = true;
+    setDevices([]);
+    setMissingUsers(false);
+    setDevicePanel(false);
     setDraft(readDraft(user, "message:" + next.id));
+    // Do not keep new message drafts in persistent or session storage.
+    writeDraft(user, "message:" + next.id, "");
     window.history.replaceState(
       window.history.state,
       "",
@@ -266,6 +341,7 @@ function SocialMessagesScreen() {
   const closeChat = () => {
     if (busy || recording) return;
     current.current = "";
+    decoded.current.clear();
     setChat(null);
     setMessages([]);
     setVoice(null);
@@ -275,8 +351,10 @@ function SocialMessagesScreen() {
   useEffect(() => {
     if (!chat || !uid) return;
     let live = true;
+    let revision = 0;
     const id = chat.id;
     const reload = async () => {
+      const generation = ++revision;
       let q = supabase
         .from(chat.group ? "chat_group_messages" : "social_messages")
         .select(fields);
@@ -288,16 +366,85 @@ function SocialMessagesScreen() {
       const { data, error: e } = await q
         .order("created_at", { ascending: false })
         .limit(200);
-      if (!live || current.current !== id) return;
+      if (!live || current.current !== id || generation !== revision) return;
       if (e) setError("Messages could not load. Try again.");
-      else
-        setMessages((old) =>
-          [
-            ...new Map(
-              [...old, ...((data ?? []) as Message[])].map((m) => [m.id, m]),
-            ).values(),
-          ].sort((a, b) => a.created_at.localeCompare(b.created_at)),
+      else {
+        let roster: CheckedDevice[] = [];
+        try {
+          const users = await conversationUsers(uid, chat);
+          roster = await checkedDevices(uid, users);
+          if (live && generation === revision) {
+            setDevices(roster);
+            setMissingUsers(
+              users.some(
+                (user) =>
+                  !roster.some((d) => d.user_id === user && !d.revoked_at),
+              ),
+            );
+          }
+        } catch {
+          if (live && generation === revision)
+            setError("Device keys could not be checked. Try again.");
+        }
+        const trust = [
+          identity?.device.id ?? "",
+          ...roster
+            .filter((d) => d.trusted)
+            .map((d) => d.code)
+            .sort(),
+        ].join(":");
+        const cache = new Map<
+          string,
+          { wire: string; trust: string; message: Message }
+        >();
+        const decrypted = await Promise.all(
+          ((data ?? []) as Message[]).map(async (row) => {
+            if (!row.encrypted_payload) return row;
+            const wire = JSON.stringify(row.encrypted_payload);
+            const previous = decoded.current.get(row.id);
+            if (previous?.wire === wire && previous.trust === trust) {
+              cache.set(row.id, previous);
+              return previous.message;
+            }
+            try {
+              if (!identity) throw new Error("No device key");
+              const p = await unseal(
+                row.encrypted_payload,
+                identity,
+                {
+                  id: row.id,
+                  sender: row.sender_id,
+                  conversation: conversationId(chat.group, uid, id),
+                },
+                roster.filter((d) => d.trusted),
+              );
+              const message: Message = {
+                ...row,
+                decrypted: p,
+                content: p.content,
+                kind: p.kind,
+                attachment_path: p.attachment?.path ?? null,
+                latitude: p.latitude ?? null,
+                longitude: p.longitude ?? null,
+              };
+              cache.set(row.id, { wire, trust, message });
+              return message;
+            } catch {
+              return {
+                ...row,
+                locked: true,
+                content: "",
+                attachment_path: null,
+              };
+            }
+          }),
         );
+        if (!live || current.current !== id || generation !== revision) return;
+        decoded.current = cache;
+        setMessages(
+          decrypted.sort((a, b) => a.created_at.localeCompare(b.created_at)),
+        );
+      }
       setChatLoading(false);
     };
     void reload();
@@ -321,54 +468,34 @@ function SocialMessagesScreen() {
       clearInterval(timer);
       void supabase.removeChannel(channel);
     };
-  }, [chat, uid]);
+  }, [chat, uid, identity, trustEpoch]);
   useEffect(() => {
     if (messages.length && scrollOnNew.current)
       bottom.current?.scrollIntoView({ block: "nearest" });
   }, [messages.length]);
+  // Search is local: no search terms or decrypted content are sent to the server.
   useEffect(() => {
-    if (!uid || !query.trim()) {
-      setMatches(new Set());
-      return;
-    }
-    let live = true;
-    const timer = setTimeout(() => {
-      const term = query.trim().replace(/[%_]/g, "");
-      if (!term) return;
-      void Promise.all([
-        supabase
-          .from("social_messages")
-          .select("sender_id,recipient_id")
-          .ilike("content", `%${term}%`)
-          .limit(100),
-        supabase
-          .from("chat_group_messages")
-          .select("group_id")
-          .ilike("content", `%${term}%`)
-          .limit(100),
-      ]).then(([a, b]) => {
-        if (live)
-          setMatches(
-            new Set([
-              ...(a.data ?? []).map((m) =>
-                m.sender_id === uid ? m.recipient_id : m.sender_id,
-              ),
-              ...(b.data ?? []).map((m) => m.group_id),
-            ]),
-          );
-      });
-    }, 250);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [uid, query]);
+    const term = query.trim().toLowerCase();
+    setMatches(
+      term &&
+        chat &&
+        messages.some(
+          (m) => !m.locked && m.content.toLowerCase().includes(term),
+        )
+        ? new Set([chat.id])
+        : new Set(),
+    );
+  }, [query, chat, messages]);
   const send = async (
     kind: Kind = "text",
     file?: Blob,
     coords?: { latitude: number; longitude: number },
   ) => {
     if (!chat || busy || !uid) return;
+    if (!identity) {
+      setError("Private messaging is not ready on this device.");
+      return;
+    }
     const text =
       kind === "text"
         ? draft.trim()
@@ -384,6 +511,40 @@ function SocialMessagesScreen() {
     setError("");
     let path: string | null = null;
     try {
+      const users = await conversationUsers(uid, chat);
+      const roster = await checkedDevices(uid, users);
+      setDevices(roster);
+      const recipients = roster.filter((d) => !d.revoked_at);
+      if (users.some((user) => !recipients.some((d) => d.user_id === user))) {
+        setMissingUsers(true);
+        throw new Error(
+          "Everyone in this chat must open Messages on an updated device first.",
+        );
+      }
+      setMissingUsers(false);
+      if (recipients.some((d) => !d.trusted)) {
+        setDevicePanel(true);
+        throw new Error(
+          "A new device joined this chat. Check its security code before sending.",
+        );
+      }
+      const own = recipients.find((d) => d.id === identity.device.id);
+      if (!own || own.code !== (await fingerprint(identity.device)))
+        throw new Error("This device is no longer trusted.");
+      const id = crypto.randomUUID();
+      const context = {
+        id,
+        sender: uid,
+        conversation: conversationId(chat.group, uid, chat.id),
+      };
+      const payload: Payload = {
+        ...context,
+        version: 1,
+        kind,
+        content: text,
+        ...coords,
+      };
+      let upload: Blob | undefined;
       if (file) {
         const mime = file.type.split(";")[0] ?? "";
         if (!types.has(mime) || file.size > 10 * 1024 * 1024)
@@ -393,24 +554,31 @@ function SocialMessagesScreen() {
             ? `group/${chat.id}/${uid}`
             : `direct/${uid}/${chat.id}`) +
           "/" +
-          crypto.randomUUID() +
-          "." +
-          mime.split("/")[1];
-        const { error: e } = await supabase.storage
+          id +
+          ".enc";
+        const result = await encryptAttachment(file, context, path);
+        payload.attachment = result.attachment;
+        upload = result.ciphertext;
+      }
+      const encrypted = await seal(payload, identity, recipients);
+      if (upload && path) {
+        const { error } = await supabase.storage
           .from(bucket)
-          .upload(path, file, { contentType: mime, upsert: false });
-        if (e) throw e;
+          .upload(path, upload, {
+            contentType: "application/octet-stream",
+            upsert: false,
+          });
+        if (error) throw error;
       }
       const { data, error: e } = await supabase
         .from(chat.group ? "chat_group_messages" : "social_messages")
         .insert({
+          id,
           sender_id: uid,
           ...(chat.group ? { group_id: chat.id } : { recipient_id: chat.id }),
-          content: text,
-          kind,
-          attachment_path: path,
-          latitude: coords?.latitude ?? null,
-          longitude: coords?.longitude ?? null,
+          content: "Encrypted message",
+          kind: "text",
+          encrypted_payload: encrypted,
         })
         .select(fields)
         .single();
@@ -423,7 +591,20 @@ function SocialMessagesScreen() {
       scrollOnNew.current = true;
       if (data)
         setMessages((m) =>
-          m.some((x) => x.id === data.id) ? m : [...m, data as Message],
+          m.some((x) => x.id === data.id)
+            ? m
+            : [
+                ...m,
+                {
+                  ...data,
+                  decrypted: payload,
+                  content: text,
+                  kind,
+                  attachment_path: path,
+                  latitude: coords?.latitude ?? null,
+                  longitude: coords?.longitude ?? null,
+                } as Message,
+              ],
         );
     } catch (e) {
       if (path) await supabase.storage.from(bucket).remove([path]);
@@ -589,6 +770,12 @@ function SocialMessagesScreen() {
                 <SquarePen />
               </button>
             </div>
+            {query.trim() && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Searches chat names and messages in the open chat on this
+                device.
+              </p>
+            )}
             {newGroup && (
               <div className="mt-3 space-y-3">
                 <h2 className="font-bold">New group</h2>
@@ -694,6 +881,115 @@ function SocialMessagesScreen() {
                   {chat?.name || "Choose a conversation"}
                 </h2>
               </div>
+              {chat && (
+                <div className="border-b py-2">
+                  <button
+                    type="button"
+                    onClick={() => setDevicePanel((open) => !open)}
+                    className="flex min-h-10 items-center gap-2 font-semibold text-primary"
+                  >
+                    <LockKeyhole className="size-4" /> Encryption &amp; device
+                    codes
+                  </button>
+                  {keyError && (
+                    <p role="alert" className="text-destructive">
+                      {keyError}
+                    </p>
+                  )}
+                  {missingUsers && (
+                    <p className="text-sm text-muted-foreground">
+                      Everyone must open Messages on an updated device before
+                      encrypted messages can be sent.
+                    </p>
+                  )}
+                  {devices.some((d) => !d.trusted && !d.revoked_at) && (
+                    <p
+                      role="status"
+                      className="text-sm font-semibold text-destructive"
+                    >
+                      A new device needs your approval before messages can be
+                      sent.
+                    </p>
+                  )}
+                  {devicePanel && (
+                    <div className="space-y-3 rounded-xl border p-3">
+                      <p className="text-sm">
+                        New messages are encrypted for the listed devices.
+                        Compare security codes in person or over a trusted call.
+                        New or changed devices must be checked before sending.
+                        Older messages may not be available on a new device.
+                      </p>
+                      {devices.map((d) => (
+                        <div
+                          key={d.id}
+                          className="space-y-1 rounded-lg border p-2"
+                        >
+                          <p className="font-semibold">
+                            {d.user_id === uid
+                              ? d.id === identity?.device.id
+                                ? "This device"
+                                : "Your other device"
+                              : (friends.find((f) => f.id === d.user_id)
+                                  ?.full_name ?? "Group member")}{" "}
+                            {d.revoked_at ? "(removed)" : ""}
+                          </p>
+                          <code className="block break-all text-xs">
+                            {d.code.match(/.{1,8}/g)?.join(" ")}
+                          </code>
+                          {!d.trusted && !d.revoked_at && (
+                            <button
+                              type="button"
+                              className="min-h-12 w-full rounded-lg border font-bold"
+                              onClick={async () => {
+                                if (
+                                  !window.confirm(
+                                    "Have you compared this exact code with the person who owns this device?",
+                                  )
+                                )
+                                  return;
+                                try {
+                                  await approveDevice(uid, d);
+                                  setTrustEpoch((v) => v + 1);
+                                } catch {
+                                  setError(
+                                    "This device key could not be trusted.",
+                                  );
+                                }
+                              }}
+                            >
+                              Trust this device
+                            </button>
+                          )}
+                          {d.user_id === uid &&
+                            d.id !== identity?.device.id &&
+                            !d.revoked_at && (
+                              <button
+                                type="button"
+                                className="min-h-12 w-full rounded-lg border text-destructive font-semibold"
+                                onClick={async () => {
+                                  if (
+                                    !window.confirm(
+                                      "Remove this device from future encrypted messages?",
+                                    )
+                                  )
+                                    return;
+                                  try {
+                                    await revokeDevice(uid, d.id);
+                                    setTrustEpoch((v) => v + 1);
+                                  } catch {
+                                    setError("Could not remove the device.");
+                                  }
+                                }}
+                              >
+                                Remove device
+                              </button>
+                            )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
               <div
                 className="chat-message-list flex-1 space-y-3 overflow-y-auto py-4"
                 onScroll={(e) => {
@@ -722,6 +1018,11 @@ function SocialMessagesScreen() {
                           {friends.find((f) => f.id === m.sender_id)
                             ?.full_name || "Group member"}
                         </p>
+                      )}
+                      {!m.encrypted_payload && (
+                        <span className="block text-xs opacity-80">
+                          Not end-to-end encrypted
+                        </span>
                       )}
                       <Media message={m} />
                       <p className="mt-1 text-xs opacity-80">
@@ -777,7 +1078,6 @@ function SocialMessagesScreen() {
                         placeholder="Message"
                         onChange={(e) => {
                           setDraft(e.target.value);
-                          writeDraft(uid, "message:" + chat.id, e.target.value);
                         }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" && !e.nativeEvent.isComposing) {
