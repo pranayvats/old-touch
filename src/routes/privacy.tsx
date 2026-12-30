@@ -34,8 +34,13 @@ function PrivacyScreen() {
           Your social posts are visible to you and accepted friends. Community
           posts and events are visible to signed-in members. Direct messages are
           available to their participants, and group messages to members of that
-          group. Messages are not end-to-end encrypted. Recipients can save,
-          copy or share what you send.
+          group. New messages sent with an updated app are end-to-end encrypted
+          on the sender's device, including photos, voice recordings and shared
+          locations. Older messages and messages from older app versions may not
+          be encrypted. The server still knows who sent a message, its
+          recipients and when it was sent. Security codes help you check device
+          keys. New devices cannot read messages sent before they joined.
+          Recipients can save, copy or share what you send.
         </p>
       </section>
       <section className="space-y-2">

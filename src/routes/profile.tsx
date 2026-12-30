@@ -9,6 +9,7 @@ import { FormField } from "@/components/FormField";
 import { compactPhoto } from "@/lib/picture";
 import { supabase } from "@/lib/supabase";
 import { clearDrafts } from "@/lib/session-drafts";
+import { forgetDeviceKeys } from "@/lib/chat-encryption";
 import {
   applyTextSize,
   getDeviceTextSize,
@@ -235,6 +236,7 @@ function ProfileScreen() {
       );
       return;
     }
+    if (userId) await forgetDeviceKeys(userId).catch(() => undefined);
     await signOut();
   };
 
