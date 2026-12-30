@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Check, LogOut, UserRound } from "lucide-react";
+import { Check, LogOut, UserRound, ShieldCheck, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/Card";
@@ -8,6 +8,7 @@ import { LoadingScreen } from "@/components/LoadingScreen";
 import { FormField } from "@/components/FormField";
 import { compactPhoto } from "@/lib/picture";
 import { supabase } from "@/lib/supabase";
+import { clearDrafts } from "@/lib/session-drafts";
 import {
   applyTextSize,
   getDeviceTextSize,
@@ -69,6 +70,10 @@ function ProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [showDelete, setShowDelete] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   useEffect(() => {
     applyTextSize(getStoredTextSize());
@@ -115,12 +120,19 @@ function ProfileScreen() {
           }
         }
       })();
-      const { data, error: profileError } = await supabase
-        .from("profiles")
-        .select("full_name,phone,city,home_location,avatar_url,text_size,bio")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (profileError) {
+      const [publicProfile, privateProfile] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("full_name,city,avatar_url,text_size,bio")
+          .eq("id", user.id)
+          .maybeSingle(),
+        supabase.rpc("get_my_private_profile").maybeSingle<{
+          phone: string | null;
+          home_location: string | null;
+        }>(),
+      ]);
+      const data = publicProfile.data;
+      if (publicProfile.error || privateProfile.error) {
         setError("Your profile could not be loaded. Please try again.");
         setLoading(false);
         return;
@@ -129,9 +141,9 @@ function ProfileScreen() {
         full_name:
           data?.full_name ??
           String(user.user_metadata?.["full_name"] ?? "Old Touch member"),
-        phone: data?.phone ?? user.phone ?? null,
+        phone: privateProfile.data?.phone ?? user.phone ?? null,
         city: data?.city ?? null,
-        home_location: data?.home_location ?? null,
+        home_location: privateProfile.data?.home_location ?? null,
         avatar_url: data?.avatar_url ?? null,
         text_size:
           getDeviceTextSize() ??
@@ -159,7 +171,7 @@ function ProfileScreen() {
   }, [navigate]);
 
   const save = async () => {
-    if (!userId || saving) return;
+    if (!userId || !profile || saving) return;
     const cleanName = name.trim();
     if (!cleanName) {
       setError("Please enter your full name.");
@@ -209,8 +221,26 @@ function ProfileScreen() {
     }
   };
 
+  const deleteAccount = async () => {
+    if (!confirmDelete || deleting) return;
+    setDeleting(true);
+    setDeleteError("");
+    const { data, error } = await supabase.functions.invoke("delete-account", {
+      body: { confirm: "DELETE" },
+    });
+    if (error || data?.deleted !== true) {
+      setDeleting(false);
+      setDeleteError(
+        "We could not finish deleting your account. Please try again.",
+      );
+      return;
+    }
+    await signOut();
+  };
+
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
+    clearDrafts();
     localStorage.removeItem("old-touch-logged-in");
     localStorage.removeItem("old-touch-setup-complete");
     navigate({ to: "/login", replace: true });
@@ -364,6 +394,10 @@ function ProfileScreen() {
                     placeholder="A little about yourself"
                   />
                 </label>
+                <p className="text-sm font-medium text-muted-foreground">
+                  Your name, photo, city and bio are visible to signed-in
+                  members. Your phone number and home location are private.
+                </p>
                 <FormField
                   label="Phone number"
                   type="tel"
@@ -422,7 +456,7 @@ function ProfileScreen() {
             <button
               type="button"
               onClick={() => void save()}
-              disabled={saving}
+              disabled={saving || !profile}
               className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-3 py-3 text-lg font-extrabold text-primary-foreground disabled:opacity-50"
             >
               <Check className="h-7 w-7" />
@@ -436,6 +470,71 @@ function ProfileScreen() {
               <LogOut className="h-6 w-6" />
               Sign out
             </button>
+            <Card>
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <ShieldCheck className="size-5" /> Privacy and account
+              </h2>
+              <Link
+                to="/privacy"
+                className="mt-3 flex min-h-12 items-center justify-center rounded-xl border font-bold"
+              >
+                Privacy information
+              </Link>
+              {!showDelete ? (
+                <button
+                  type="button"
+                  onClick={() => setShowDelete(true)}
+                  className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-destructive px-3 font-bold text-destructive"
+                >
+                  <Trash2 className="size-5" /> Delete account
+                </button>
+              ) : (
+                <div className="mt-3 space-y-3 rounded-xl border border-destructive p-3">
+                  <h3 className="font-bold">
+                    Permanently delete your account?
+                  </h3>
+                  <p>
+                    Your account, profile, posts, contacts, chats and groups you
+                    created will be removed. This cannot be undone.
+                  </p>
+                  <label className="flex min-h-12 items-center gap-3">
+                    <input
+                      type="checkbox"
+                      checked={confirmDelete}
+                      disabled={deleting}
+                      onChange={(e) => setConfirmDelete(e.target.checked)}
+                      className="size-6 shrink-0 accent-primary"
+                    />{" "}
+                    I understand and want to delete my account.
+                  </label>
+                  {deleteError && (
+                    <p role="alert" className="font-bold text-destructive">
+                      {deleteError}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!confirmDelete || deleting}
+                    onClick={() => void deleteAccount()}
+                    className="min-h-12 w-full rounded-xl bg-destructive px-3 font-bold text-white disabled:opacity-50"
+                  >
+                    {deleting ? "Deleting…" : "Delete my account"}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => {
+                      setShowDelete(false);
+                      setConfirmDelete(false);
+                      setDeleteError("");
+                    }}
+                    className="min-h-12 w-full rounded-xl border font-bold"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </Card>
             {profile && (
               <p className="text-center text-sm font-medium text-muted-foreground">
                 You can change these details any time.

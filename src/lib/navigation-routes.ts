@@ -7,7 +7,7 @@ export function activeMobileTab(pathname: string) {
   const route = normalize(pathname);
   if (within(route, "/emergency")) return "/emergency";
   if (within(route, "/social-messages")) return "/social-messages";
-  if (within(route, "/profile")) return "/profile";
+  if (within(route, "/profile") || within(route, "/privacy")) return "/profile";
   if (
     ["/social", "/social-profile", "/community", "/host-event"].some((parent) =>
       within(route, parent),

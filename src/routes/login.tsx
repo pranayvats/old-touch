@@ -179,6 +179,12 @@ function LoginScreen() {
               Create account
             </Link>
           </div>
+          <Link
+            to="/privacy"
+            className="text-center text-sm font-semibold text-primary underline"
+          >
+            Privacy information
+          </Link>
           <div className="mt-1">
             <QuickTextSize />
           </div>
