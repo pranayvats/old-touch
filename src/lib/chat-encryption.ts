@@ -1,10 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import {
-  fingerprint,
-  newIdentity,
-  type Device,
-  type Identity,
-} from "@/lib/e2ee";
+import { fingerprint, newIdentity, type Device, type Identity } from "@/lib/e2ee";
 
 const DB = "old-touch-encryption-v1";
 const fields = "id,user_id,encryption_key,signing_key,revoked_at";
@@ -45,9 +40,7 @@ async function write(key: string, value: unknown, add = false) {
 }
 export async function loadIdentity(user: string): Promise<Identity> {
   if (!crypto.subtle || !indexedDB)
-    throw new Error(
-      "This device cannot use encrypted chats. Try a newer browser.",
-    );
+    throw new Error("This device cannot use encrypted chats. Try a newer browser.");
   const key = "identity:" + user;
   let identity = await read<Identity>(key);
   if (!identity) {
@@ -57,8 +50,7 @@ export async function loadIdentity(user: string): Promise<Identity> {
       identity = generated;
     } catch {
       identity = await read<Identity>(key);
-      if (!identity)
-        throw new Error("Could not save encryption keys on this device.");
+      if (!identity) throw new Error("Could not save encryption keys on this device.");
     }
   }
   // Retry registration if a previous attempt failed after IndexedDB committed.
@@ -69,9 +61,7 @@ export async function loadIdentity(user: string): Promise<Identity> {
     .maybeSingle<Device>();
   if (existing.error) throw existing.error;
   if (!existing.data) {
-    const inserted = await supabase
-      .from("chat_devices")
-      .insert(identity.device);
+    const inserted = await supabase.from("chat_devices").insert(identity.device);
     if (inserted.error && inserted.error.code !== "23505") throw inserted.error;
     existing = await supabase
       .from("chat_devices")
@@ -114,19 +104,12 @@ async function pinOne(account: string, device: CheckedDevice) {
     try {
       await write(key, device.code, true);
     } catch {
-      if ((await read<string>(key)) !== device.code)
-        throw new Error("A device key has changed.");
+      if ((await read<string>(key)) !== device.code) throw new Error("A device key has changed.");
     }
   }
 }
-export async function checkedDevices(
-  account: string,
-  users: string[],
-): Promise<CheckedDevice[]> {
-  const { data, error } = await supabase
-    .from("chat_devices")
-    .select(fields)
-    .in("user_id", users);
+export async function checkedDevices(account: string, users: string[]): Promise<CheckedDevice[]> {
+  const { data, error } = await supabase.from("chat_devices").select(fields).in("user_id", users);
   if (error) throw error;
   const devices = (data ?? []) as Device[];
   if (devices.length > 100) throw new Error("Too many devices in this chat.");
@@ -156,9 +139,7 @@ export async function checkedDevices(
       if (!initial) throw new Error("Could not store device trust.");
     }
     for (const d of list) {
-      const pinned = await read<string>(
-        "pin:" + account + ":" + user + ":" + d.id,
-      );
+      const pinned = await read<string>("pin:" + account + ":" + user + ":" + d.id);
       d.trusted = (pinned ?? initial?.[d.id]) === d.code;
       result.push(d);
     }

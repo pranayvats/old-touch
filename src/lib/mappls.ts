@@ -105,9 +105,7 @@ export function loadMapplsMap(): Promise<MapplsSdk> {
   const key = getKey();
   if (!key)
     return Promise.reject(
-      new Error(
-        "Maps are not configured in this app build. Please install an updated version.",
-      ),
+      new Error("Maps are not configured in this app build. Please install an updated version."),
     );
   if (!mapPromise) {
     const params = new URLSearchParams({
@@ -116,8 +114,7 @@ export function loadMapplsMap(): Promise<MapplsSdk> {
       layer: "vector",
     });
     mapPromise = (async () => {
-      if (!getSdk()?.Map)
-        await loadScript(`https://sdk.mappls.com/map/sdk/web?${params}`);
+      if (!getSdk()?.Map) await loadScript(`https://sdk.mappls.com/map/sdk/web?${params}`);
       return waitForMapSdk();
     })().catch((error) => {
       mapPromise = undefined;
@@ -131,9 +128,7 @@ export function loadMappls(method: "nearby" | "search"): Promise<MapplsSdk> {
   const key = getKey();
   if (!key)
     return Promise.reject(
-      new Error(
-        "Maps are not configured in this app build. Please install an updated version.",
-      ),
+      new Error("Maps are not configured in this app build. Please install an updated version."),
     );
   const available = getSdk();
   if (available?.[method]) return Promise.resolve(available);
@@ -210,10 +205,7 @@ function requestPlaces(start: (callback: (result: unknown) => void) => void) {
 
 export async function findMapplsNearby(keywords: string, center: Coordinates) {
   const sdk = await loadMappls("nearby");
-  if (!sdk.nearby)
-    throw new Error(
-      "Mappls nearby search is unavailable. Open Mappls directly.",
-    );
+  if (!sdk.nearby) throw new Error("Mappls nearby search is unavailable. Open Mappls directly.");
   const categoryNames: Record<string, string> = {
     HLSHSP: "hospital",
     HLSCHM: "pharmacy",
@@ -237,9 +229,7 @@ export async function findMapplsNearby(keywords: string, center: Coordinates) {
 export async function findMapplsPlaces(query: string) {
   const sdk = await loadMappls("search");
   if (!sdk.search)
-    throw new Error(
-      "Mappls address search is unavailable. Enter the address manually.",
-    );
+    throw new Error("Mappls address search is unavailable. Enter the address manually.");
   return requestPlaces((callback) => {
     new sdk.search(query, { geolocation: false }, callback);
   });

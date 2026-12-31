@@ -18,10 +18,7 @@ export function mapsProvider(device: Device): MapsProvider {
   if (device.nativePlatform === "ios") return "apple";
   if (device.nativePlatform === "android") return "google";
   if (/iPhone|iPad|iPod/i.test(device.userAgent ?? "")) return "apple";
-  if (
-    /Mac/i.test(device.platform ?? device.userAgent ?? "") &&
-    (device.maxTouchPoints ?? 0) > 1
-  )
+  if (/Mac/i.test(device.platform ?? device.userAgent ?? "") && (device.maxTouchPoints ?? 0) > 1)
     return "apple";
   return "google";
 }
@@ -43,9 +40,7 @@ export function externalPlaceLink(
   action: "directions" | "search" = "directions",
 ) {
   const point = validCoordinates(place.position) ? place.position : null;
-  const text = [place.name?.trim(), place.address?.trim()]
-    .filter(Boolean)
-    .join(", ");
+  const text = [place.name?.trim(), place.address?.trim()].filter(Boolean).join(", ");
   const query = point ? `${point.lat},${point.lng}` : text;
   if (!query) return null;
   const directions = action === "directions" && !!point;
@@ -65,17 +60,11 @@ export function externalPlaceLink(
   return { href: url.toString(), directions };
 }
 
-export function externalAreaLink(
-  provider: MapsProvider,
-  center: Coordinates,
-  zoom = 14,
-) {
+export function externalAreaLink(provider: MapsProvider, center: Coordinates, zoom = 14) {
   if (!validCoordinates(center)) return null;
   const point = `${center.lat},${center.lng}`;
   const url = new URL(
-    provider === "apple"
-      ? "https://maps.apple.com/"
-      : "https://www.google.com/maps/@",
+    provider === "apple" ? "https://maps.apple.com/" : "https://www.google.com/maps/@",
   );
   if (provider === "apple") {
     url.searchParams.set("ll", point);

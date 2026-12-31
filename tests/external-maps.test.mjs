@@ -1,26 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  mapsProvider,
-  externalPlaceLink,
-  externalAreaLink,
-} from "../src/lib/external-maps.ts";
+import { mapsProvider, externalPlaceLink, externalAreaLink } from "../src/lib/external-maps.ts";
 
 test("uses Apple Maps only for iOS and iPadOS, including desktop-mode iPads", () => {
   assert.equal(mapsProvider({ nativePlatform: "ios" }), "apple");
-  assert.equal(
-    mapsProvider({ nativePlatform: "android", userAgent: "iPhone" }),
-    "google",
-  );
+  assert.equal(mapsProvider({ nativePlatform: "android", userAgent: "iPhone" }), "google");
   assert.equal(mapsProvider({ userAgent: "Mozilla iPhone Safari" }), "apple");
-  assert.equal(
-    mapsProvider({ platform: "MacIntel", maxTouchPoints: 5 }),
-    "apple",
-  );
-  assert.equal(
-    mapsProvider({ platform: "MacIntel", maxTouchPoints: 0 }),
-    "google",
-  );
+  assert.equal(mapsProvider({ platform: "MacIntel", maxTouchPoints: 5 }), "apple");
+  assert.equal(mapsProvider({ platform: "MacIntel", maxTouchPoints: 0 }), "google");
   assert.equal(mapsProvider({ userAgent: "Android" }), "google");
   assert.equal(mapsProvider({ platform: "Win32" }), "google");
 });
@@ -59,26 +46,15 @@ test("pin-only results search by name and address without pretending an exact ro
   }
 });
 test("rejects invalid coordinates and allows a search when location is shared", () => {
-  assert.equal(
-    externalPlaceLink("google", { position: { lat: 999, lng: 77 } }),
-    null,
-  );
+  assert.equal(externalPlaceLink("google", { position: { lat: 999, lng: 77 } }), null);
   assert.equal(externalAreaLink("apple", { lat: 28, lng: NaN }), null);
-  const link = externalPlaceLink(
-    "google",
-    { position: { lat: 28, lng: 77 } },
-    "search",
-  );
+  const link = externalPlaceLink("google", { position: { lat: 28, lng: 77 } }, "search");
   assert.equal(new URL(link.href).searchParams.get("query"), "28,77");
   assert.equal(link.directions, false);
 });
 test("external area fallback preserves center and zoom", () => {
-  const google = new URL(
-    externalAreaLink("google", { lat: 28.5, lng: 77.3 }, 12),
-  );
-  const apple = new URL(
-    externalAreaLink("apple", { lat: 28.5, lng: 77.3 }, 12),
-  );
+  const google = new URL(externalAreaLink("google", { lat: 28.5, lng: 77.3 }, 12));
+  const apple = new URL(externalAreaLink("apple", { lat: 28.5, lng: 77.3 }, 12));
   assert.equal(google.searchParams.get("center"), "28.5,77.3");
   assert.equal(google.searchParams.get("zoom"), "12");
   assert.equal(google.searchParams.get("map_action"), "map");

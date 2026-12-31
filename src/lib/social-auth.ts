@@ -27,22 +27,25 @@ export async function signInWithSocial(provider: SocialProvider) {
 const handledCodes = new Set<string>();
 
 /** Listen for both an already-running app and a cold launch from a browser/email. */
-export function watchNativeAuth(
-  onSuccess: (recovery: boolean) => void,
-  onError: () => void,
-) {
+export function watchNativeAuth(onSuccess: (recovery: boolean) => void, onError: () => void) {
   if (!Capacitor.isNativePlatform()) return () => {};
   let active = true;
   const handle = async (raw: string) => {
     if (!active) return;
     const result = readAuthCallback(raw);
     if (!result) return;
-    if ("error" in result) { onError(); await Browser.close().catch(() => {}); return; }
+    if ("error" in result) {
+      onError();
+      await Browser.close().catch(() => {});
+      return;
+    }
     if (handledCodes.has(result.code)) return;
     handledCodes.add(result.code);
     if (handledCodes.size > 20) handledCodes.delete(handledCodes.values().next().value!);
     let recovery = false;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(event => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") recovery = true;
     });
     try {
@@ -58,12 +61,19 @@ export function watchNativeAuth(
       await Browser.close().catch(() => {});
     }
   };
-  const listener = App.addListener("appUrlOpen", ({ url }) => { void handle(url); });
-  void listener.then(() => App.getLaunchUrl()).then(launch => {
-    if (launch?.url) void handle(launch.url);
-  }).catch(() => { if (active) onError(); });
+  const listener = App.addListener("appUrlOpen", ({ url }) => {
+    void handle(url);
+  });
+  void listener
+    .then(() => App.getLaunchUrl())
+    .then((launch) => {
+      if (launch?.url) void handle(launch.url);
+    })
+    .catch(() => {
+      if (active) onError();
+    });
   return () => {
     active = false;
-    void listener.then(subscription => subscription.remove()).catch(() => {});
+    void listener.then((subscription) => subscription.remove()).catch(() => {});
   };
 }
