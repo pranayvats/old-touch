@@ -7,15 +7,8 @@ export type GlassRect = { x: number; y: number; w: number; h: number };
 export const NAVIGATION_GLIDE_MS = 580;
 
 // The current interpolated geometry is also the starting point for a retarget.
-export function glideRect(
-  from: GlassRect,
-  to: GlassRect,
-  elapsed: number,
-  reduced = false,
-) {
-  const progress = reduced
-    ? 1
-    : Math.min(1, Math.max(0, elapsed / NAVIGATION_GLIDE_MS));
+export function glideRect(from: GlassRect, to: GlassRect, elapsed: number, reduced = false) {
+  const progress = reduced ? 1 : Math.min(1, Math.max(0, elapsed / NAVIGATION_GLIDE_MS));
   const t = 1 - Math.pow(1 - progress, 3);
   return {
     rect: {

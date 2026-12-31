@@ -48,10 +48,7 @@ const publicOnly = (key: JWK): PublicKey => {
   return { kty: "EC", crv: "P-256", x: key.x, y: key.y };
 };
 export async function newIdentity(user: string): Promise<Identity> {
-  const [e, s] = await Promise.all([
-    generateKeyPair(KEY_ALG),
-    generateKeyPair(SIGN_ALG),
-  ]);
+  const [e, s] = await Promise.all([generateKeyPair(KEY_ALG), generateKeyPair(SIGN_ALG)]);
   return {
     device: {
       id: crypto.randomUUID(),
@@ -76,9 +73,7 @@ export async function fingerprint(device: Device): Promise<string> {
       ]),
     ),
   );
-  return Array.from(new Uint8Array(bytes), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 export const conversationId = (group: boolean, me: string, other: string) =>
   group ? "group:" + other : "direct:" + [me, other].sort().join(":");
@@ -96,8 +91,7 @@ export async function seal(
   )
     throw new Error("Device list is incomplete.");
   const unique = new Set(recipients.map((d) => d.id));
-  if (unique.size !== recipients.length)
-    throw new Error("Duplicate device keys.");
+  if (unique.size !== recipients.length) throw new Error("Duplicate device keys.");
   const signed = await new CompactSign(enc.encode(JSON.stringify(payload)))
     .setProtectedHeader({
       alg: SIGN_ALG,
@@ -124,11 +118,8 @@ export async function unseal(
 ): Promise<Payload> {
   if (!Array.isArray(envelope.recipients) || envelope.recipients.length > 100)
     throw new Error("Invalid encrypted message.");
-  const recipients = envelope.recipients.filter(
-    (r) => r.header?.kid === identity.device.id,
-  );
-  if (recipients.length !== 1)
-    throw new Error("Message was not encrypted to this device.");
+  const recipients = envelope.recipients.filter((r) => r.header?.kid === identity.device.id);
+  if (recipients.length !== 1) throw new Error("Message was not encrypted to this device.");
   const { plaintext, protectedHeader } = await generalDecrypt(
     { ...envelope, recipients },
     identity.encryption,
@@ -137,18 +128,11 @@ export async function unseal(
       contentEncryptionAlgorithms: [CONTENT_ALG],
     },
   );
-  if (protectedHeader?.typ !== "old-touch-message-v1")
-    throw new Error("Unknown message format.");
+  if (protectedHeader?.typ !== "old-touch-message-v1") throw new Error("Unknown message format.");
   const signed = dec.decode(plaintext);
   const header = decodeProtectedHeader(signed);
-  const sender = trusted.find(
-    (d) => d.id === header.kid && d.user_id === context.sender,
-  );
-  if (
-    !sender ||
-    header.typ !== "old-touch-message-v1" ||
-    header.alg !== SIGN_ALG
-  )
+  const sender = trusted.find((d) => d.id === header.kid && d.user_id === context.sender);
+  if (!sender || header.typ !== "old-touch-message-v1" || header.alg !== SIGN_ALG)
     throw new Error("Sender device is not trusted.");
   const { payload } = await compactVerify(
     signed,
@@ -178,27 +162,16 @@ export async function unseal(
     throw new Error("Invalid attachment.");
   return p;
 }
-export async function encryptAttachment(
-  file: Blob,
-  context: Context,
-  path: string,
-) {
+export async function encryptAttachment(file: Blob, context: Context, path: string) {
   const raw = crypto.getRandomValues(new Uint8Array(32));
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, [
-    "encrypt",
-  ]);
+  const key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
   const ciphertext = await crypto.subtle.encrypt(
     {
       name: "AES-GCM",
       iv,
       additionalData: enc.encode(
-        JSON.stringify([
-          context.id,
-          context.sender,
-          context.conversation,
-          path,
-        ]),
+        JSON.stringify([context.id, context.sender, context.conversation, path]),
       ),
     },
     key,
@@ -216,17 +189,9 @@ export async function encryptAttachment(
     ciphertext: new Blob([ciphertext], { type: "application/octet-stream" }),
   };
 }
-export async function decryptAttachment(
-  blob: Blob,
-  payload: Payload,
-): Promise<Blob> {
+export async function decryptAttachment(blob: Blob, payload: Payload): Promise<Blob> {
   const a = payload.attachment;
-  if (
-    !a ||
-    !/^(image\/(jpeg|png|webp|gif)|audio\/(webm|ogg|mp4|mpeg|wav))$/.test(
-      a.mime,
-    )
-  )
+  if (!a || !/^(image\/(jpeg|png|webp|gif)|audio\/(webm|ogg|mp4|mpeg|wav))$/.test(a.mime))
     throw new Error("Unsupported encrypted attachment.");
   const key = await crypto.subtle.importKey(
     "raw",
@@ -240,12 +205,7 @@ export async function decryptAttachment(
       name: "AES-GCM",
       iv: new Uint8Array(base64url.decode(a.iv)),
       additionalData: enc.encode(
-        JSON.stringify([
-          payload.id,
-          payload.sender,
-          payload.conversation,
-          a.path,
-        ]),
+        JSON.stringify([payload.id, payload.sender, payload.conversation, a.path]),
       ),
     },
     key,

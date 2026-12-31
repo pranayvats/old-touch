@@ -3,7 +3,11 @@ const prefix = "old-touch-draft-v1:";
 const key = (account: string, scope: string) => `${prefix}${account}:${scope}`;
 export function readDraft(account: string, scope: string): string {
   if (!account) return "";
-  try { return sessionStorage.getItem(key(account, scope)) ?? ""; } catch { return ""; }
+  try {
+    return sessionStorage.getItem(key(account, scope)) ?? "";
+  } catch {
+    return "";
+  }
 }
 export function writeDraft(account: string, scope: string, value: string): boolean {
   if (!account) return false;
@@ -11,7 +15,9 @@ export function writeDraft(account: string, scope: string, value: string): boole
     if (value) sessionStorage.setItem(key(account, scope), value);
     else sessionStorage.removeItem(key(account, scope));
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 export function clearDrafts() {
   try {
@@ -19,5 +25,7 @@ export function clearDrafts() {
       const name = sessionStorage.key(i);
       if (name?.startsWith(prefix)) sessionStorage.removeItem(name);
     }
-  } catch { /* storage may be disabled */ }
+  } catch {
+    /* storage may be disabled */
+  }
 }

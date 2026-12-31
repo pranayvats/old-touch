@@ -1,13 +1,25 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newIdentity, fingerprint, seal, unseal, conversationId, encryptAttachment, decryptAttachment } from "../src/lib/e2ee.ts";
+import {
+  newIdentity,
+  fingerprint,
+  seal,
+  unseal,
+  conversationId,
+  encryptAttachment,
+  decryptAttachment,
+} from "../src/lib/e2ee.ts";
 
 const alice = await newIdentity("alice");
 const bob = await newIdentity("bob");
 const bobPhone = await newIdentity("bob");
 const carol = await newIdentity("carol");
 const attacker = await newIdentity("attacker");
-const context = { id: crypto.randomUUID(), sender: "alice", conversation: conversationId(false, "alice", "bob") };
+const context = {
+  id: crypto.randomUUID(),
+  sender: "alice",
+  conversation: conversationId(false, "alice", "bob"),
+};
 const msg = { ...context, version: 1, kind: "text", content: "This is a private message." };
 const trusted = [alice.device, bob.device, bobPhone.device, carol.device];
 
@@ -23,14 +35,16 @@ test("private device keys cannot be exported", async () => {
 test("direct message decrypts on sender and both recipient devices, not on another account", async () => {
   const envelope = await seal(msg, alice, [alice.device, bob.device, bobPhone.device]);
   assert.ok(!JSON.stringify(envelope).includes(msg.content));
-  for (const device of [alice, bob, bobPhone]) assert.deepEqual(await unseal(envelope, device, context, trusted), msg);
+  for (const device of [alice, bob, bobPhone])
+    assert.deepEqual(await unseal(envelope, device, context, trusted), msg);
   await assert.rejects(unseal(envelope, carol, context, trusted));
   await assert.rejects(unseal(envelope, attacker, context, trusted));
 });
 test("group message decrypts for each intended participant", async () => {
   const group = { ...msg, conversation: conversationId(true, "alice", "group-1") };
   const envelope = await seal(group, alice, trusted);
-  for (const device of [alice, bob, bobPhone, carol]) assert.deepEqual(await unseal(envelope, device, group, trusted), group);
+  for (const device of [alice, bob, bobPhone, carol])
+    assert.deepEqual(await unseal(envelope, device, group, trusted), group);
   await assert.rejects(unseal(envelope, attacker, group, trusted));
 });
 test("tampering, unknown sender keys and replay into another chat fail", async () => {
@@ -50,10 +64,18 @@ test("cannot send to revoked devices or forge another sender", async () => {
 test("media is encrypted before upload and only decrypts with signed payload key and matching context", async () => {
   for (const mime of ["image/png", "image/gif", "audio/webm"]) {
     const file = new Blob(["private media data"], { type: mime });
-    const { attachment, ciphertext } = await encryptAttachment(file, context, "direct/alice/bob/media.enc");
+    const { attachment, ciphertext } = await encryptAttachment(
+      file,
+      context,
+      "direct/alice/bob/media.enc",
+    );
     assert.equal(ciphertext.type, "application/octet-stream");
     assert.notEqual(await ciphertext.text(), await file.text());
-    const payload = { ...msg, kind: mime.startsWith("audio") ? "audio" : mime === "image/gif" ? "gif" : "image", attachment };
+    const payload = {
+      ...msg,
+      kind: mime.startsWith("audio") ? "audio" : mime === "image/gif" ? "gif" : "image",
+      attachment,
+    };
     const wire = await seal(payload, alice, [alice.device, bob.device]);
     const opened = await unseal(wire, bob, context, trusted);
     assert.equal(await (await decryptAttachment(ciphertext, opened)).text(), await file.text());
@@ -64,7 +86,13 @@ test("media is encrypted before upload and only decrypts with signed payload key
   }
 });
 test("shared coordinates are only inside ciphertext", async () => {
-  const p = { ...msg, kind: "location", latitude: 28.123456, longitude: 77.654321, content: "Location" };
+  const p = {
+    ...msg,
+    kind: "location",
+    latitude: 28.123456,
+    longitude: 77.654321,
+    content: "Location",
+  };
   const wire = await seal(p, alice, [alice.device, bob.device]);
   assert.ok(!JSON.stringify(wire).includes("28.123456"));
   assert.deepEqual(await unseal(wire, bob, context, trusted), p);

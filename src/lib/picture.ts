@@ -1,12 +1,6 @@
 /** Downsize phone photos before saving to the existing image field. */
-export async function compactPhoto(
-  file: File,
-  maxSide = 1200,
-): Promise<string> {
-  if (
-    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-    file.size > 25_000_000
-  )
+export async function compactPhoto(file: File, maxSide = 1200): Promise<string> {
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 25_000_000)
     throw new Error("Choose a JPG, PNG or WebP photo under 25 MB.");
   const url = URL.createObjectURL(file);
   try {

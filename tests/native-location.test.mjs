@@ -10,11 +10,19 @@ test("native location waits for user permission and accepts approximate location
   let grant;
   const plugin = {
     checkPermissions: async () => denied,
-    requestPermissions: async (options) => { events.push(options); return new Promise(resolve => { grant = resolve; }); },
-    getCurrentPosition: async (options) => { events.push(options); return position; },
+    requestPermissions: async (options) => {
+      events.push(options);
+      return new Promise((resolve) => {
+        grant = resolve;
+      });
+    },
+    getCurrentPosition: async (options) => {
+      events.push(options);
+      return position;
+    },
   };
   const pending = getNativePosition(plugin);
-  await new Promise(resolve => setImmediate(resolve));
+  await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(events, [{ permissions: ["location"] }]);
   grant(approx);
   assert.deepEqual(await pending, position);
@@ -22,11 +30,17 @@ test("native location waits for user permission and accepts approximate location
 });
 test("denied native permission does not collect any coordinates", async () => {
   let reads = 0;
-  await assert.rejects(getNativePosition({
-    checkPermissions: async () => denied,
-    requestPermissions: async () => ({ location: "denied", coarseLocation: "denied" }),
-    getCurrentPosition: async () => { reads++; return position; },
-  }), error => error.code === 1);
+  await assert.rejects(
+    getNativePosition({
+      checkPermissions: async () => denied,
+      requestPermissions: async () => ({ location: "denied", coarseLocation: "denied" }),
+      getCurrentPosition: async () => {
+        reads++;
+        return position;
+      },
+    }),
+    (error) => error.code === 1,
+  );
   assert.equal(reads, 0);
   assert.match(describeLocationError({ code: "OS-PLUG-GLOC-0003" }), /Allow it in phone settings/);
 });
@@ -34,8 +48,14 @@ test("native timeout retries once but already granted permission is not requeste
   const calls = [];
   const plugin = {
     checkPermissions: async () => ({ location: "granted", coarseLocation: "granted" }),
-    requestPermissions: async () => { throw new Error("unexpected permission prompt"); },
-    getCurrentPosition: async (options) => { calls.push(options); if (calls.length === 1) throw {code:"OS-PLUG-GLOC-0010"}; return position; },
+    requestPermissions: async () => {
+      throw new Error("unexpected permission prompt");
+    },
+    getCurrentPosition: async (options) => {
+      calls.push(options);
+      if (calls.length === 1) throw { code: "OS-PLUG-GLOC-0010" };
+      return position;
+    },
   };
   assert.deepEqual(await getNativePosition(plugin), position);
   assert.equal(calls.length, 2);
